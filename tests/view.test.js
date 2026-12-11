@@ -1,6 +1,6 @@
 // Checks for the front-end logic in assets/view.js. Run: node tests/view.test.js
 const assert = require( 'node:assert/strict' );
-const { matches, nearest, distanceKm } = require( '../assets/view.js' );
+const { matches, nearest, distanceKm, worthKeeping } = require( '../assets/view.js' );
 
 let passed = 0;
 function check( name, fn ) {
@@ -43,5 +43,11 @@ check( 'nearest is not claimed when the position is too vague to tell', () => {
 	assert.equal( nearest( Object.assign( {}, newcastle, { radius_km: 100 } ), stores ).certain, false );
 } );
 check( 'no coordinates, no sorting', () => assert.equal( nearest( { country: 'GB' }, stores ), null ) );
+
+check( 'an unknown visitor is not remembered for the visit', () => {
+	assert.equal( worthKeeping( { country: '', city: null } ), false );
+	assert.equal( worthKeeping( null ), false );
+	assert.equal( worthKeeping( newcastle ), true );
+} );
 
 console.log( '\nAll ' + passed + ' checks passed.' );

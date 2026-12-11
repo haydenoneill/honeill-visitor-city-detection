@@ -32,14 +32,15 @@ function do_shortcode($s) { return $s; }
 function register_rest_route($ns, $route, $args) { $GLOBALS['routes'][] = $ns . $route; }
 function wp_hash($s) { return hash('sha256', 'salt' . $s); }
 function wp_cache_get() { return false; }
-function wp_cache_set() { return true; }
+function wp_cache_set() { $GLOBALS['cache_sets'] = ($GLOBALS['cache_sets'] ?? 0) + 1; return true; }
 final class WP_REST_Server { const READABLE = 'GET'; }
 
-// Visitor Country Detection 1.6.0's public API, as the add-on uses it.
+// Visitor Country Detection 1.6.1's public API, as the add-on uses it.
+function honeill_visitor_country_detection_settings_tabs() { return apply_filters('honeill_visitor_country_detection_settings_tabs', array()); }
 function honeill_visitor_country_detection_installed_edition() { return $GLOBALS['installed'] ?? 'GeoLite2-City'; }
 function honeill_visitor_country_detection_reader() { return false; }
 function honeill_visitor_country_detection_check_edition() {}
-function honeill_visitor_country_detection_client_ip() { return ''; }
+function honeill_visitor_country_detection_client_ip() { return $GLOBALS['client_ip'] ?? ''; }
 function honeill_visitor_country_detection_resolve() { return array('ip' => '', 'cloudflare' => false); }
 
 require dirname(__DIR__) . '/honeill-visitor-city-detection.php';
@@ -100,6 +101,13 @@ check('"hide" content starts visible (the fallback without JavaScript)', strpos(
 check('attribute values are escaped', strpos(honeill_visitor_city_detection_show_markup(array('cities' => 'a"onmouseover=alert(1)'), 'x'), 'a"onmouseover') === false, true);
 check('the shortcode uses the same markup', honeill_visitor_city_detection_shortcode(array('regions' => 'SCT'), 'Scottish offer'), honeill_visitor_city_detection_show_markup(array('regions' => 'SCT'), 'Scottish offer'));
 
+// --- Caching: "unknown" because no database is installed must not be cached. ------------------------
+$GLOBALS['client_ip'] = '81.2.69.160';
+$GLOBALS['cache_sets'] = 0;
+check('with no database, the visitor is unknown', honeill_visitor_city_detection_visitor(), honeill_visitor_city_detection_empty());
+check('and that unknown result is not cached', $GLOBALS['cache_sets'], 0);
+$GLOBALS['client_ip'] = '';
+
 // --- Public API contract: never rename or remove in a minor release. ----------------------------------
 foreach (array('ready', 'edition', 'lookup', 'visitor', 'from_record', 'from_cloudflare', 'empty', 'locations') as $fn) {
     check("public function honeill_visitor_city_detection_{$fn}() exists", function_exists('honeill_visitor_city_detection_' . $fn), true);
@@ -110,6 +118,7 @@ foreach (array('city', 'region', 'region_code', 'postcode', 'time_zone', 'coordi
 check('the lookup returns exactly these fields', array_keys(honeill_visitor_city_detection_lookup('81.2.69.160')), array('city', 'region', 'region_code', 'postcode', 'latitude', 'longitude', 'radius_km', 'time_zone'));
 check('an earlier filter value wins', apply_filters('honeill_visitor_city_detection_city', 'Durham'), 'Durham');
 check('Visitor Country Detection is asked for the City database', apply_filters('honeill_visitor_country_detection_edition', 'GeoLite2-Country'), 'GeoLite2-City');
+check('the City tab is added to Visitor Country Detection\'s settings screen', apply_filters('honeill_visitor_country_detection_settings_tabs', array()), array('city' => 'City'));
 honeill_visitor_city_detection_register_rest();
 check('REST route /location', in_array('honeill-visitor-city-detection/v1/location', $GLOBALS['routes'] ?? array(), true), true);
 check('block and shortcode names', array(json_decode(file_get_contents(dirname(__DIR__) . '/blocks/show-for-location/block.json'), true)['name'], json_decode(file_get_contents(dirname(__DIR__) . '/blocks/nearest-location/block.json'), true)['name']), array('honeill-city/show-for-location', 'honeill-city/nearest-location'));

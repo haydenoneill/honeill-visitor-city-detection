@@ -28,11 +28,11 @@ const HONEILL_VISITOR_CITY_DETECTION_FILE = __FILE__;
 require_once __DIR__ . '/includes/logger.php';
 Honeill_Visitor_City_Detection_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
-Honeill_Visitor_City_Detection_Telemetry::boot(__FILE__, HONEILL_VISITOR_CITY_DETECTION_VERSION, array('settings_page_honeill-visitor-city-detection'));
+Honeill_Visitor_City_Detection_Telemetry::boot(__FILE__, HONEILL_VISITOR_CITY_DETECTION_VERSION, array('settings_page_honeill-visitor-country-detection'));
 
-/** Visitor Country Detection 1.6.0 or later is active (it owns the database this plugin reads). */
+/** Visitor Country Detection 1.6.1 or later is active (it owns the database this plugin reads, and the settings screen). */
 function honeill_visitor_city_detection_ready() {
-    return function_exists('honeill_visitor_country_detection_installed_edition') && function_exists('honeill_visitor_country_detection_reader');
+    return function_exists('honeill_visitor_country_detection_settings_tabs') && function_exists('honeill_visitor_country_detection_reader');
 }
 
 add_action('plugins_loaded', 'honeill_visitor_city_detection_boot');
@@ -46,13 +46,22 @@ function honeill_visitor_city_detection_boot() {
     require_once __DIR__ . '/includes/locations.php';
     require_once __DIR__ . '/includes/blocks.php';
     add_action('honeill_visitor_country_detection_licence_check', array('Honeill_Visitor_City_Detection_Logger', 'prune'));
+    add_filter('honeill_visitor_country_detection_settings_tabs', 'honeill_visitor_city_detection_tab');
+    add_action('honeill_visitor_country_detection_settings_tab_city', 'honeill_visitor_city_detection_settings_page');
+    add_action('honeill_visitor_country_detection_logs_tab_after', 'honeill_visitor_city_detection_logs_tab');
+}
+
+/** The City tab on Visitor Country Detection's settings screen: one place for everything about visitor location. */
+function honeill_visitor_city_detection_tab($tabs) {
+    $tabs['city'] = __('City', 'honeill-visitor-city-detection');
+    return $tabs;
 }
 
 function honeill_visitor_city_detection_requires_notice() {
     if (!current_user_can('activate_plugins')) {
         return;
     }
-    echo '<div class="notice notice-error"><p>' . esc_html__('Honeill Visitor City Detection needs Honeill Visitor Country Detection 1.6.0 or later. Update or activate it, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div>';
+    echo '<div class="notice notice-error"><p>' . esc_html__('Honeill Visitor City Detection needs Honeill Visitor Country Detection 1.6.1 or later. Update or activate it, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div>';
 }
 
 /** Ask Visitor Country Detection for MaxMind's City database (it has the same country data, plus city fields). */
@@ -154,7 +163,7 @@ function honeill_visitor_city_detection_site_health() {
     );
     if (!honeill_visitor_city_detection_ready()) {
         $result['status'] = 'critical';
-        $result['label'] = __('City detection needs Visitor Country Detection 1.6.0 or later', 'honeill-visitor-city-detection');
+        $result['label'] = __('City detection needs Visitor Country Detection 1.6.1 or later', 'honeill-visitor-city-detection');
         $result['description'] = '<p>' . esc_html__('Update or activate Honeill Visitor Country Detection.', 'honeill-visitor-city-detection') . '</p>';
     } elseif (honeill_visitor_country_detection_installed_edition() !== 'GeoLite2-City') {
         $result['status'] = 'recommended';
@@ -171,42 +180,17 @@ function honeill_visitor_city_detection_site_health() {
 }
 
 /* ---------------------------------------------------------------------------
- * Settings screen (Settings → Visitor City Detection)
+ * The City tab and log section on Visitor Country Detection's settings screen
  * ------------------------------------------------------------------------- */
 
 function honeill_visitor_city_detection_settings_url() {
-    return admin_url('options-general.php?page=honeill-visitor-city-detection');
-}
-
-add_action('admin_menu', 'honeill_visitor_city_detection_menu');
-function honeill_visitor_city_detection_menu() {
-    add_options_page(
-        __('Honeill Visitor City Detection', 'honeill-visitor-city-detection'),
-        __('Honeill Visitor City Detection', 'honeill-visitor-city-detection'),
-        'manage_options',
-        'honeill-visitor-city-detection',
-        'honeill_visitor_city_detection_settings_page'
-    );
+    return admin_url('options-general.php?page=honeill-visitor-country-detection&tab=city');
 }
 
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'honeill_visitor_city_detection_action_links');
 function honeill_visitor_city_detection_action_links($links) {
     array_unshift($links, '<a href="' . esc_url(honeill_visitor_city_detection_settings_url()) . '">' . esc_html__('Settings', 'honeill-visitor-city-detection') . '</a>');
     return $links;
-}
-
-add_action('admin_enqueue_scripts', 'honeill_visitor_city_detection_admin_assets');
-function honeill_visitor_city_detection_admin_assets($hook) {
-    if ($hook !== 'settings_page_honeill-visitor-city-detection') {
-        return;
-    }
-    wp_register_style('honeill-visitor-city-detection-admin', false, array(), HONEILL_VISITOR_CITY_DETECTION_VERSION);
-    wp_enqueue_style('honeill-visitor-city-detection-admin');
-    wp_add_inline_style('honeill-visitor-city-detection-admin', '.honeill-vcity-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 16px}.honeill-vcity-actions form{display:inline}');
-    wp_register_script('honeill-visitor-city-detection-admin', '', array(), HONEILL_VISITOR_CITY_DETECTION_VERSION, true);
-    wp_enqueue_script('honeill-visitor-city-detection-admin');
-    wp_add_inline_script('honeill-visitor-city-detection-admin', "document.addEventListener('submit',function(e){var f=e.target;if(f&&f.getAttribute&&f.getAttribute('data-confirm')&&!window.confirm(f.getAttribute('data-confirm'))){e.preventDefault();}});"
-        . "document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-copy]');if(!b){return;}var t=document.getElementById(b.getAttribute('data-copy'));var s=b.parentNode.querySelector('.honeill-vcity-copied');var done=function(){if(s){s.textContent=" . wp_json_encode(__('Copied.', 'honeill-visitor-city-detection')) . ";}};if(navigator.clipboard){navigator.clipboard.writeText(t.value).then(done);}else{t.select();document.execCommand('copy');done();}});");
 }
 
 /** One-shot admin notice for the current user. */
@@ -250,7 +234,7 @@ function honeill_visitor_city_detection_handle_log() {
     if (!current_user_can('manage_options')) {
         wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
     }
-    check_admin_referer('honeill_visitor_city_detection_log');
+    check_admin_referer('honeill_visitor_city_detection_log', isset($_POST['_honeill_visitor_city_detection_clear_nonce']) ? '_honeill_visitor_city_detection_clear_nonce' : '_honeill_visitor_city_detection_level_nonce');
     if (isset($_POST['clear'])) {
         Honeill_Visitor_City_Detection_Logger::clear();
         honeill_visitor_city_detection_set_notice('success', __('Log cleared.', 'honeill-visitor-city-detection'));
@@ -258,7 +242,7 @@ function honeill_visitor_city_detection_handle_log() {
         Honeill_Visitor_City_Detection_Logger::set_level(isset($_POST['level']) ? absint($_POST['level']) : Honeill_Visitor_City_Detection_Logger::WARNING);
         honeill_visitor_city_detection_set_notice('success', __('Logging level saved.', 'honeill-visitor-city-detection'));
     }
-    wp_safe_redirect(add_query_arg('tab', 'logs', honeill_visitor_city_detection_settings_url()));
+    wp_safe_redirect(admin_url('options-general.php?page=honeill-visitor-country-detection&tab=logs#honeill-vcity-log'));
     exit;
 }
 
@@ -288,47 +272,30 @@ function honeill_visitor_city_detection_result_rows($found) {
 
 function honeill_visitor_city_detection_settings_page() {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have permission to access this page.', 'honeill-visitor-city-detection'));
+        return;
     }
     $user = get_current_user_id();
     $notice = get_transient('honeill_visitor_city_detection_notice_' . $user);
     delete_transient('honeill_visitor_city_detection_notice_' . $user);
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only tab switch
-    $tab = isset($_GET['tab']) && $_GET['tab'] === 'logs' ? 'logs' : 'settings';
-
-    echo '<div class="wrap"><h1>' . esc_html__('Honeill Visitor City Detection', 'honeill-visitor-city-detection') . '</h1>';
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Secondary menu', 'honeill-visitor-city-detection') . '">';
-    foreach (array('settings' => __('Settings', 'honeill-visitor-city-detection'), 'logs' => __('Logs', 'honeill-visitor-city-detection')) as $slug => $label) {
-        $current = $tab === $slug;
-        $url = $slug === 'logs' ? add_query_arg('tab', 'logs', honeill_visitor_city_detection_settings_url()) : honeill_visitor_city_detection_settings_url();
-        echo '<a href="' . esc_url($url) . '" class="nav-tab' . ($current ? ' nav-tab-active' : '') . '"' . ($current ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
-    }
-    echo '</nav>';
     if (is_array($notice)) {
         printf('<div class="notice notice-%s is-dismissible"><p>%s</p></div>', esc_attr($notice['type']), esc_html($notice['msg']));
     }
 
-    if ($tab === 'logs') {
-        honeill_visitor_city_detection_logs_tab();
-        echo '</div>';
-        return;
-    }
-
     if (!honeill_visitor_city_detection_ready()) {
-        echo '<div class="notice notice-error inline"><p>' . esc_html__('Honeill Visitor City Detection needs Honeill Visitor Country Detection 1.6.0 or later. Update or activate it, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div></div>';
         return;
     }
 
     // Status.
     $edition = honeill_visitor_country_detection_installed_edition();
     $country_settings = admin_url('options-general.php?page=honeill-visitor-country-detection');
+    $locations = admin_url('edit.php?post_type=honeill_city_loc');
     echo '<h2>' . esc_html__('Status', 'honeill-visitor-city-detection') . '</h2>';
     if ($edition === 'GeoLite2-City') {
         echo '<p>' . esc_html__('The City database is installed. Visitor Country Detection keeps it updated every week, using your MaxMind licence key.', 'honeill-visitor-city-detection') . '</p>';
     } else {
         echo '<div class="notice notice-warning inline"><p>' . wp_kses_post(sprintf(
-            /* translators: %s: link to Visitor Country Detection's settings. */
-            __('The City database isn\'t installed yet. It downloads in the background once a MaxMind licence key is set in <a href="%s">Visitor Country Detection</a>; check there for any download error.', 'honeill-visitor-city-detection'),
+            /* translators: %s: link to the Settings tab. */
+            __('The City database isn\'t installed yet. It downloads in the background once a MaxMind licence key is set on the <a href="%s">Settings tab</a>; check there for any download error.', 'honeill-visitor-city-detection'),
             esc_url($country_settings)
         )) . '</p></div>';
     }
@@ -342,7 +309,7 @@ function honeill_visitor_city_detection_settings_page() {
 
     $found = get_transient('honeill_visitor_city_detection_lookup_' . $user);
     delete_transient('honeill_visitor_city_detection_lookup_' . $user);
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="honeill-vcity-actions">';
+    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="honeill-vcd-actions">';
     wp_nonce_field('honeill_visitor_city_detection_lookup');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_lookup">';
     echo '<label for="honeill-vcity-ip">' . esc_html__('Look up any IP address', 'honeill-visitor-city-detection') . '</label> ';
@@ -379,19 +346,28 @@ function honeill_visitor_city_detection_settings_page() {
         . '</code></pre>';
     echo '<p>' . esc_html('GET ' . rest_url('honeill-visitor-city-detection/v1/location')) . '</p>';
 
-    echo '<h2>' . esc_html__('Usage statistics', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<p><a class="button" href="' . esc_url($locations) . '">' . esc_html__('Manage locations', 'honeill-visitor-city-detection') . '</a></p>';
+
+    echo '<h2>' . esc_html__('Usage statistics (Visitor City Detection)', 'honeill-visitor-city-detection') . '</h2>';
     Honeill_Visitor_City_Detection_Telemetry::render_setting();
-    echo '<p class="description">' . esc_html__('This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com.', 'honeill-visitor-city-detection') . '</p>';
-    echo '</div>';
 }
 
 function honeill_visitor_city_detection_logs_tab() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    echo '<hr><h2 id="honeill-vcity-log">' . esc_html__('City detection log', 'honeill-visitor-city-detection') . '</h2>';
+    $notice = get_transient('honeill_visitor_city_detection_notice_' . get_current_user_id());
+    if (is_array($notice)) {
+        delete_transient('honeill_visitor_city_detection_notice_' . get_current_user_id());
+        printf('<div class="notice notice-%s inline"><p>%s</p></div>', esc_attr($notice['type']), esc_html($notice['msg']));
+    }
     $level = Honeill_Visitor_City_Detection_Logger::level();
     $setting = get_option('honeill_visitor_city_detection_log_level', array());
     $names = array(1 => __('Error', 'honeill-visitor-city-detection'), 2 => __('Warning', 'honeill-visitor-city-detection'), 3 => __('Info', 'honeill-visitor-city-detection'), 4 => __('Debug', 'honeill-visitor-city-detection'));
 
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    wp_nonce_field('honeill_visitor_city_detection_log');
+    wp_nonce_field('honeill_visitor_city_detection_log', '_honeill_visitor_city_detection_level_nonce');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_log">';
     echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="honeill-vcity-log-level">' . esc_html__('What to record', 'honeill-visitor-city-detection') . '</label></th><td><select id="honeill-vcity-log-level" name="level">';
     foreach (Honeill_Visitor_City_Detection_Logger::levels() as $value => $label) {
@@ -402,14 +378,14 @@ function honeill_visitor_city_detection_logs_tab() {
         /* translators: %s: date and time. */
         echo '<p class="description">' . esc_html(sprintf(__('Debug logging switches itself off at %s.', 'honeill-visitor-city-detection'), wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $setting['until']))) . '</p>';
     } else {
-        echo '<p class="description">' . esc_html__('Entries are kept for 30 days (at most 1,000). IP addresses are never recorded. Database downloads are logged by Visitor Country Detection.', 'honeill-visitor-city-detection') . '</p>';
+        echo '<p class="description">' . esc_html__('Entries are kept for 30 days (at most 1,000). IP addresses are never recorded. Database downloads are in the log above.', 'honeill-visitor-city-detection') . '</p>';
     }
     echo '</td></tr></table>';
-    submit_button(__('Save', 'honeill-visitor-city-detection'), 'primary', 'submit', false);
+    submit_button(__('Save', 'honeill-visitor-city-detection'), 'primary', 'submit', false, array('id' => 'honeill-vcity-log-save'));
     echo '</form>';
 
     $entries = Honeill_Visitor_City_Detection_Logger::entries(Honeill_Visitor_City_Detection_Logger::DEBUG, 200);
-    echo '<h2>' . esc_html__('Recent entries', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h3>' . esc_html__('Recent city entries', 'honeill-visitor-city-detection') . '</h3>';
     if (!$entries) {
         echo '<p>' . esc_html__('Nothing has been logged yet. Lookup problems will appear here.', 'honeill-visitor-city-detection') . '</p>';
         return;
@@ -425,14 +401,14 @@ function honeill_visitor_city_detection_logs_tab() {
     }
     echo '</tbody></table>';
 
-    echo '<h2>' . esc_html__('Copy for support', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h3>' . esc_html__('Copy for support', 'honeill-visitor-city-detection') . '</h3>';
     echo '<p><label for="honeill-vcity-log-export">' . esc_html__('The log as plain text, with secrets already removed.', 'honeill-visitor-city-detection') . '</label></p>';
     echo '<textarea id="honeill-vcity-log-export" class="large-text code" rows="8" readonly>' . esc_textarea('Honeill Visitor City Detection ' . HONEILL_VISITOR_CITY_DETECTION_VERSION . ', WordPress ' . get_bloginfo('version') . ', PHP ' . PHP_VERSION . "\n" . Honeill_Visitor_City_Detection_Logger::export()) . '</textarea>';
-    echo '<div class="honeill-vcity-actions"><button type="button" class="button" data-copy="honeill-vcity-log-export">' . esc_html__('Copy to clipboard', 'honeill-visitor-city-detection') . '</button><span role="status" class="honeill-vcity-copied"></span>';
+    echo '<div class="honeill-vcd-actions"><button type="button" class="button" data-copy="honeill-vcity-log-export">' . esc_html__('Copy to clipboard', 'honeill-visitor-city-detection') . '</button><span role="status" class="honeill-vcd-copied"></span>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" data-confirm="' . esc_attr__('Delete every log entry?', 'honeill-visitor-city-detection') . '">';
-    wp_nonce_field('honeill_visitor_city_detection_log');
+    wp_nonce_field('honeill_visitor_city_detection_log', '_honeill_visitor_city_detection_clear_nonce');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_log"><input type="hidden" name="clear" value="1">';
-    submit_button(__('Clear log', 'honeill-visitor-city-detection'), 'delete', 'submit', false);
+    submit_button(__('Clear log', 'honeill-visitor-city-detection'), 'delete', 'submit', false, array('id' => 'honeill-vcity-log-clear'));
     echo '</form></div>';
 }
 
@@ -483,7 +459,7 @@ if (defined('WP_CLI') && WP_CLI) {
         {
             $ready = honeill_visitor_city_detection_ready();
             $rows = array(
-                array('item' => 'Visitor Country Detection 1.6.0+', 'value' => $ready ? 'yes' : 'no'),
+                array('item' => 'Visitor Country Detection 1.6.1+', 'value' => $ready ? 'yes' : 'no'),
                 array('item' => 'installed database', 'value' => $ready ? (honeill_visitor_country_detection_installed_edition() ?: 'none') : 'n/a'),
                 array('item' => 'Cloudflare headers', 'value' => get_option('honeill_visitor_city_detection_cloudflare') === '1' ? 'on' : 'off'),
                 array('item' => 'analytics events', 'value' => get_option('honeill_visitor_city_detection_track', '1') === '1' ? 'on' : 'off'),
