@@ -20,7 +20,7 @@ An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
 * **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates always come with their accuracy radius, and the Nearest location block says "near you" rather than "nearest" when it can't really tell.
 * **Analytics (optional, on by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. It respects the WP Consent API.
-* **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Logs tab.
+* **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Diagnostics tab.
 * **A log** of lookup problems, with adjustable detail, and a Site Health check.
 
 Without JavaScript, "show" content stays hidden and "hide" content stays visible, so put your default content in a "hide" block.
@@ -47,29 +47,33 @@ Optional usage statistics:
 
 == Frequently Asked Questions ==
 
+= What do I need to use it? =
+
+Honeill Visitor Country Detection, set up with your free MaxMind licence key. Once this add-on is active, it switches that plugin to MaxMind's City database automatically. There's nothing else to download.
+
 = How accurate is it? =
 
-City and region are usually right. The position is an area: MaxMind gives an accuracy radius for each address, which can be a few kilometres in a city or hundreds in the countryside or on mobile networks. VPNs change it completely. Use it to make content more relevant, never for access control or anything that must be correct.
+City and region are usually right, but a location is an area, never an address: it can be a few kilometres across in a city, or hundreds in the countryside or on mobile networks. VPNs change it completely. Use it to make content more relevant, never for anything that has to be correct, such as access control.
 
 = Does it work with page caching? =
 
-Yes. That's why the blocks decide in the browser rather than on the server. If you read the filters in PHP instead, do it where pages aren't cached.
+Yes. The blocks choose what to show in the visitor's browser, so every visitor sees the right content even when the page is cached.
 
 = Is the content in a hidden block secret? =
 
-No. Every variant is in the page's HTML so caching works; the browser only shows the right one. Don't put anything private in a Show for location block.
+No. Every version is in the page so that caching works; the browser just shows the right one. Don't put anything private in a Show for location block.
 
-= Can it show visitors on a map, or find a visitor's address? =
+= Can it find a visitor's address or show visitors on a map? =
 
-No, and MaxMind's licence doesn't allow trying to identify a household or person. The plugin only ever uses a visitor's location to choose content for that same visitor.
+No. MaxMind's licence doesn't allow identifying a household or person, and the plugin only ever uses a visitor's location to choose content for that same visitor.
 
 = How much disk space does it need? =
 
-The City database is about 50 MB, compared with about 3 MB for Country. Visitor Country Detection checks there's room before downloading and keeps the Country database if the download fails.
+About 50 MB for the City database, compared with about 3 MB for the Country one. Visitor Country Detection checks there's room before downloading, and keeps the Country database if the download fails.
 
-= My site is behind Cloudflare. =
+= I use Cloudflare. Do I need to do anything? =
 
-Turn on Cloudflare's "Add visitor location headers" managed transform, then tick "Use Cloudflare's visitor location headers" in this plugin's settings. Cloudflare's headers are only trusted on requests that really came through Cloudflare.
+Optionally. In Cloudflare, turn on the "Add visitor location headers" managed transform, then tick "Use Cloudflare's visitor location headers" in this plugin's settings. Visitors coming through Cloudflare are then located by Cloudflare instead of the database.
 
 == Changelog ==
 
