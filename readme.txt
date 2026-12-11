@@ -20,6 +20,7 @@ An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
 * **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates always come with their accuracy radius, and the Nearest location block says "near you" rather than "nearest" when it can't really tell.
 * **Analytics (optional, on by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. It respects the WP Consent API.
+* **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Logs tab.
 * **A log** of lookup problems, with adjustable detail, and a Site Health check.
 
 Without JavaScript, "show" content stays hidden and "hide" content stays visible, so put your default content in a "hide" block.
@@ -40,9 +41,9 @@ Optional usage statistics:
 
 == Installation ==
 
-1. Install and set up Honeill Visitor Country Detection (it needs your free MaxMind account ID and licence key).
+1. Install and set up Honeill Visitor Country Detection 1.6.1 or later (it needs your free MaxMind account ID and licence key).
 2. Install and activate this plugin. The City database downloads in the background within a minute or so.
-3. Check **Settings → Honeill Visitor City Detection**: it shows what it detects for you and lets you look up any IP address.
+3. Check the **City** tab under **Settings → Honeill Visitor Country Detection**: it shows what it detects for you and lets you look up any IP address.
 
 == Frequently Asked Questions ==
 
