@@ -1,0 +1,108 @@
+<?php
+/**
+ * Locations (branches, stores, offices) for the Nearest location block. A private post type, so
+ * editors get WordPress's own list, search, bulk and edit screens. Coordinates are entered by hand:
+ * no geocoding service, so no cost and no addresses sent to a third party.
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+add_action('init', 'honeill_visitor_city_detection_register_locations');
+function honeill_visitor_city_detection_register_locations() {
+    register_post_type('honeill_city_loc', array(
+        'labels'       => array(
+            'name'               => __('Locations', 'honeill-visitor-city-detection'),
+            'singular_name'      => __('Location', 'honeill-visitor-city-detection'),
+            'add_new_item'       => __('Add location', 'honeill-visitor-city-detection'),
+            'edit_item'          => __('Edit location', 'honeill-visitor-city-detection'),
+            'search_items'       => __('Search locations', 'honeill-visitor-city-detection'),
+            'not_found'          => __('No locations yet. Add your branches or stores, and the Nearest location block will show visitors the closest.', 'honeill-visitor-city-detection'),
+            'not_found_in_trash' => __('No locations in the bin.', 'honeill-visitor-city-detection'),
+        ),
+        'public'       => false,
+        'show_ui'      => true,
+        'show_in_menu' => true,
+        'menu_icon'    => 'dashicons-location',
+        'supports'     => array('title', 'page-attributes'),
+        'map_meta_cap' => true,
+        'capability_type' => 'page',
+    ));
+    foreach (array('address' => 'string', 'url' => 'string', 'latitude' => 'number', 'longitude' => 'number') as $key => $type) {
+        register_post_meta('honeill_city_loc', '_honeill_city_' . $key, array('type' => $type, 'single' => true, 'show_in_rest' => false));
+    }
+}
+
+add_action('add_meta_boxes_honeill_city_loc', 'honeill_visitor_city_detection_location_box');
+function honeill_visitor_city_detection_location_box() {
+    add_meta_box('honeill_city_loc_details', __('Where it is', 'honeill-visitor-city-detection'), 'honeill_visitor_city_detection_location_fields', 'honeill_city_loc', 'normal', 'high');
+}
+
+function honeill_visitor_city_detection_location_fields($post) {
+    wp_nonce_field('honeill_city_loc_save', 'honeill_city_loc_nonce');
+    $value = static function ($key) use ($post) {
+        return (string) get_post_meta($post->ID, '_honeill_city_' . $key, true);
+    };
+    echo '<table class="form-table" role="presentation">';
+    echo '<tr><th scope="row"><label for="honeill-city-address">' . esc_html__('Address', 'honeill-visitor-city-detection') . '</label></th><td><textarea id="honeill-city-address" name="honeill_city_address" rows="3" class="large-text">' . esc_textarea($value('address')) . '</textarea></td></tr>';
+    echo '<tr><th scope="row"><label for="honeill-city-url">' . esc_html__('Link (optional)', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-url" name="honeill_city_url" type="url" class="large-text" value="' . esc_attr($value('url')) . '"></td></tr>';
+    echo '<tr><th scope="row"><label for="honeill-city-lat">' . esc_html__('Latitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lat" name="honeill_city_latitude" type="number" step="any" min="-90" max="90" required value="' . esc_attr($value('latitude')) . '"></td></tr>';
+    echo '<tr><th scope="row"><label for="honeill-city-lng">' . esc_html__('Longitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lng" name="honeill_city_longitude" type="number" step="any" min="-180" max="180" required value="' . esc_attr($value('longitude')) . '">';
+    echo '<p class="description">' . wp_kses_post(sprintf(
+        /* translators: %s: link to OpenStreetMap. */
+        __('To find them, search for the address on %s, right-click the spot and choose "Show address"; the coordinates are the two numbers shown.', 'honeill-visitor-city-detection'),
+        '<a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>'
+    )) . '</p></td></tr></table>';
+}
+
+add_action('save_post_honeill_city_loc', 'honeill_visitor_city_detection_save_location');
+function honeill_visitor_city_detection_save_location($post_id) {
+    if (!isset($_POST['honeill_city_loc_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['honeill_city_loc_nonce'])), 'honeill_city_loc_save') || !current_user_can('edit_post', $post_id) || wp_is_post_autosave($post_id)) {
+        return;
+    }
+    $address = isset($_POST['honeill_city_address']) ? sanitize_textarea_field(wp_unslash($_POST['honeill_city_address'])) : '';
+    $url = isset($_POST['honeill_city_url']) ? esc_url_raw(wp_unslash($_POST['honeill_city_url'])) : '';
+    $lat = isset($_POST['honeill_city_latitude']) ? sanitize_text_field(wp_unslash($_POST['honeill_city_latitude'])) : '';
+    $lng = isset($_POST['honeill_city_longitude']) ? sanitize_text_field(wp_unslash($_POST['honeill_city_longitude'])) : '';
+    update_post_meta($post_id, '_honeill_city_address', $address);
+    update_post_meta($post_id, '_honeill_city_url', $url);
+    if (is_numeric($lat) && is_numeric($lng) && abs((float) $lat) <= 90 && abs((float) $lng) <= 180) {
+        update_post_meta($post_id, '_honeill_city_latitude', (float) $lat);
+        update_post_meta($post_id, '_honeill_city_longitude', (float) $lng);
+    } else {
+        delete_post_meta($post_id, '_honeill_city_latitude');
+        delete_post_meta($post_id, '_honeill_city_longitude');
+    }
+}
+
+/**
+ * Published locations that have coordinates, in menu order.
+ *
+ * @return array<int,array<string,mixed>>
+ */
+function honeill_visitor_city_detection_locations() {
+    $posts = get_posts(array(
+        'post_type'      => 'honeill_city_loc',
+        'post_status'    => 'publish',
+        'posts_per_page' => 200,
+        'orderby'        => array('menu_order' => 'ASC', 'title' => 'ASC'),
+        'no_found_rows'  => true,
+    ));
+    $out = array();
+    foreach ($posts as $post) {
+        $lat = get_post_meta($post->ID, '_honeill_city_latitude', true);
+        $lng = get_post_meta($post->ID, '_honeill_city_longitude', true);
+        if (!is_numeric($lat) || !is_numeric($lng)) {
+            continue;
+        }
+        $out[] = array(
+            'name'      => get_the_title($post),
+            'address'   => (string) get_post_meta($post->ID, '_honeill_city_address', true),
+            'url'       => (string) get_post_meta($post->ID, '_honeill_city_url', true),
+            'latitude'  => (float) $lat,
+            'longitude' => (float) $lng,
+        );
+    }
+    return $out;
+}

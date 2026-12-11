@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "honeill-city/nearest-location",
+  "title": "Nearest location",
+  "category": "widgets",
+  "icon": "location-alt",
+  "description": "Lists your Locations with the one nearest the visitor first.",
+  "keywords": ["branch", "store", "nearest", "near me"],
+  "textdomain": "honeill-visitor-city-detection",
+  "attributes": {
+    "count": { "type": "number", "default": 0 }
+  },
+  "supports": { "html": false },
+  "editorScript": "file:./index.js",
+  "viewScript": "honeill-visitor-city-detection-view"
+}

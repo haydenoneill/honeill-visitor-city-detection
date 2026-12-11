@@ -1,0 +1,100 @@
+name: CI
+
+# Runs on every push and pull request, and as the gate inside the release workflow.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['7.4', '8.4']   # oldest supported (Requires PHP) and current
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+      - name: php -l
+        env:
+          PHP: ${{ matrix.php }}
+        run: |
+          fail=0
+          while IFS= read -r -d '' f; do
+            php -l -n "$f" >/dev/null 2>&1 || { php -l -n "$f"; echo "::error file=$f::PHP $PHP syntax error"; fail=1; }
+          done < <(find . -name '*.php' -not -path './vendor/*' -print0)
+          exit $fail
+
+  logic:
+    name: Logic checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          tools: none
+          coverage: none
+      - name: php tests/run.php
+        run: php tests/run.php
+      - name: node tests/view.test.js
+        run: node tests/view.test.js
+
+  standards:
+    name: PHP 7.4+ compatibility, WordPress style report
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          tools: cs2pr
+          coverage: none
+      - name: Install PHPCS standards
+        run: |
+          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --quiet wp-coding-standards/wpcs:"^3" phpcompatibility/phpcompatibility-wp:"*"
+      - name: PHP compatibility (blocking)
+        run: |
+          ~/.composer/vendor/bin/phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 7.4- \
+            --extensions=php --ignore=vendor/ --report=checkstyle . | cs2pr
+      - name: WordPress Coding Standards (report only, shown as warnings)
+        run: |
+          ~/.composer/vendor/bin/phpcs --standard=WordPress --extensions=php --ignore=vendor/ \
+            --report=checkstyle . | cs2pr --errors-as-warnings --graceful-warnings || true
+
+  plugin-check:
+    name: WordPress Plugin Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build exactly what ships (git archive)
+        env:
+          SLUG: ${{ github.event.repository.name }}
+        run: |
+          mkdir -p "build/$SLUG"
+          git archive HEAD | tar -x -C "build/$SLUG"
+      - uses: wordpress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: build/${{ github.event.repository.name }}
