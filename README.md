@@ -8,7 +8,7 @@ An add-on for [Honeill Visitor Country Detection](https://github.com/haydenoneil
 
 ## How it fits together
 
-Visitor Country Detection (1.6.0+) owns the MaxMind database: download, weekly updates, the 30-day licence rule, IP and proxy handling. This add-on hooks its `honeill_visitor_country_detection_edition` filter to ask for `GeoLite2-City`, which contains the same country data plus city fields, and reads those fields from the same reader. Activating or deactivating the add-on switches the database straight away; the current one keeps working until the new one is in place. Requirements and architecture: [`docs/`](docs/).
+Visitor Country Detection (1.6.1+) owns the MaxMind database: download, weekly updates, the 30-day licence rule, IP and proxy handling. This add-on hooks its `honeill_visitor_country_detection_edition` filter to ask for `GeoLite2-City`, which contains the same country data plus city fields, and reads those fields from the same reader. Activating or deactivating the add-on switches the database straight away; the current one keeps working until the new one is in place. Its settings are a **City** tab on Visitor Country Detection's screen, and its log is a section of the same Logs tab (Visitor Country Detection's `honeill_visitor_country_detection_settings_tabs` filter, `…_settings_tab_city` and `…_logs_tab_after` actions). Requirements and architecture: [`docs/`](docs/).
 
 ## Public API
 
@@ -40,7 +40,7 @@ Nothing is stored about visitors. Results are cached for 10 minutes under Visito
 ## Development
 
 ```
-honeill-visitor-city-detection.php   bootstrap, edition switch, REST, privacy, Site Health, settings, WP-CLI
+honeill-visitor-city-detection.php   bootstrap, edition switch, REST, privacy, Site Health, City tab, WP-CLI
 includes/lookup.php                  MaxMind record and Cloudflare header mapping, filters
 includes/locations.php               Locations post type
 includes/blocks.php                  blocks, shortcode, view script registration

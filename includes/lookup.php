@@ -174,6 +174,9 @@ function honeill_visitor_city_detection_visitor() {
         return $visitor;
     }
     $visitor = honeill_visitor_city_detection_lookup($ip);
+    if (!honeill_visitor_country_detection_reader()) {
+        return $visitor; // no database yet: don't cache "unknown"
+    }
     wp_cache_set($key, $visitor, 'honeill_visitor_city_detection', 10 * MINUTE_IN_SECONDS);
     Honeill_Visitor_City_Detection_Logger::debug('lookup', 'Visitor looked up in the database.', array('ip' => $ip, 'city' => $visitor['city'], 'region_code' => $visitor['region_code']));
     return $visitor;

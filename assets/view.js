@@ -61,8 +61,13 @@
 		return { order: sorted, certain: certain };
 	}
 
+	/** Only a real answer is kept for the visit; "unknown" (for example before a database is installed) is asked again next page. */
+	function worthKeeping( visitor ) {
+		return !! ( visitor && visitor.country );
+	}
+
 	if ( typeof module !== 'undefined' && module.exports ) {
-		module.exports = { matches: matches, nearest: nearest, distanceKm: distanceKm };
+		module.exports = { matches: matches, nearest: nearest, distanceKm: distanceKm, worthKeeping: worthKeeping };
 		return;
 	}
 
@@ -132,9 +137,9 @@
 			return;
 		}
 		try {
-			var saved = window.sessionStorage.getItem( KEY );
-			if ( saved ) {
-				apply( JSON.parse( saved ) );
+			var saved = JSON.parse( window.sessionStorage.getItem( KEY ) || 'null' );
+			if ( worthKeeping( saved ) ) {
+				apply( saved );
 				return;
 			}
 		} catch ( e ) {}
@@ -144,7 +149,9 @@
 			} )
 			.then( function ( visitor ) {
 				try {
-					window.sessionStorage.setItem( KEY, JSON.stringify( visitor ) );
+					if ( worthKeeping( visitor ) ) {
+						window.sessionStorage.setItem( KEY, JSON.stringify( visitor ) );
+					}
 				} catch ( e ) {}
 				apply( visitor );
 			} )
