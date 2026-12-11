@@ -1,0 +1,21 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "honeill-city/show-for-location",
+  "title": "Show for location",
+  "category": "design",
+  "icon": "location",
+  "description": "Show or hide the blocks inside it for visitors in chosen countries, regions or cities. Works with page caching.",
+  "keywords": ["geo", "country", "region", "city", "location"],
+  "textdomain": "honeill-visitor-city-detection",
+  "attributes": {
+    "mode": { "type": "string", "enum": ["show", "hide"], "default": "show" },
+    "countries": { "type": "string", "default": "" },
+    "regions": { "type": "string", "default": "" },
+    "cities": { "type": "string", "default": "" },
+    "label": { "type": "string", "default": "" }
+  },
+  "supports": { "html": false, "align": ["wide", "full"] },
+  "editorScript": "file:./index.js",
+  "viewScript": "honeill-visitor-city-detection-view"
+}
