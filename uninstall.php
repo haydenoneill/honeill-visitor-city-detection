@@ -27,6 +27,11 @@ function honeill_visitor_city_detection_uninstall_site()
     }
     wp_clear_scheduled_hook('honeill_visitor_city_detection_telemetry_send');
     delete_metadata('user', 0, 'honeill_visitor_city_detection_telemetry_later', '', true);
+    // The shared "don't ask" choice belongs to every Honeill plugin: only the last one removes it.
+    if (count((array) glob(WP_PLUGIN_DIR . '/honeill-*', GLOB_ONLYDIR)) <= 1) {
+        delete_option('honeill_plugins_telemetry_declined');
+        delete_metadata('user', 0, 'honeill_plugins_telemetry_later', '', true);
+    }
 
     $ids = get_posts(array('post_type' => 'honeill_city_loc', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids'));
     foreach ($ids as $id) {

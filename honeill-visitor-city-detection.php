@@ -300,6 +300,8 @@ function honeill_visitor_city_detection_settings_page() {
         )) . '</p></div>';
     }
 
+    echo '<style>.honeill-vcity-code{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 16px;margin:8px 0 20px;max-width:960px;overflow-x:auto;line-height:1.6}.honeill-vcity-code code{display:block;background:none;padding:0;margin:0;font-size:13px;white-space:pre}.honeill-vcity-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}.honeill-vcity-section{margin-top:28px}</style>';
+
     // What it sees for you.
     $visitor = honeill_visitor_city_detection_visitor();
     echo '<h2>' . esc_html__('Check it works', 'honeill-visitor-city-detection') . '</h2>';
@@ -309,11 +311,11 @@ function honeill_visitor_city_detection_settings_page() {
 
     $found = get_transient('honeill_visitor_city_detection_lookup_' . $user);
     delete_transient('honeill_visitor_city_detection_lookup_' . $user);
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="honeill-vcd-actions">';
+    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="honeill-vcity-inline">';
     wp_nonce_field('honeill_visitor_city_detection_lookup');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_lookup">';
-    echo '<label for="honeill-vcity-ip">' . esc_html__('Look up any IP address', 'honeill-visitor-city-detection') . '</label> ';
-    echo '<input id="honeill-vcity-ip" name="ip" type="text" class="regular-text" autocomplete="off" placeholder="81.2.69.160" value="' . esc_attr(is_array($found) ? $found['ip'] : '') . '"> ';
+    echo '<label for="honeill-vcity-ip">' . esc_html__('Look up any IP address', 'honeill-visitor-city-detection') . '</label>';
+    echo '<input id="honeill-vcity-ip" name="ip" type="text" class="regular-text" autocomplete="off" placeholder="81.2.69.160" value="' . esc_attr(is_array($found) ? $found['ip'] : '') . '">';
     submit_button(__('Look up', 'honeill-visitor-city-detection'), 'secondary', 'submit', false);
     echo '</form>';
     if (is_array($found)) {
@@ -323,7 +325,7 @@ function honeill_visitor_city_detection_settings_page() {
     }
 
     // Settings.
-    echo '<h2>' . esc_html__('Settings', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h2 class="honeill-vcity-section">' . esc_html__('Settings', 'honeill-visitor-city-detection') . '</h2>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
     wp_nonce_field('honeill_visitor_city_detection_save');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_save">';
@@ -337,18 +339,19 @@ function honeill_visitor_city_detection_settings_page() {
     echo '</form>';
 
     // How to use it.
-    echo '<h2>' . esc_html__('Use it', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h2 class="honeill-vcity-section">' . esc_html__('Use it', 'honeill-visitor-city-detection') . '</h2>';
     echo '<p>' . esc_html__('In the block editor, add a Show for location block and put content inside it, or a Nearest location block to list your Locations (in the admin menu) nearest first. Both work with page caching. In classic content use the shortcode:', 'honeill-visitor-city-detection') . '</p>';
-    echo '<pre style="background:#fff;border:1px solid #dcdcde;padding:12px;max-width:720px;overflow:auto"><code>' . esc_html('[honeill_location countries="GB" regions="SCT"]Scottish offer[/honeill_location]') . '</code></pre>';
+    echo '<pre class="honeill-vcity-code"><code>' . esc_html('[honeill_location countries="GB" regions="SCT"]Scottish offer[/honeill_location]') . '</code></pre>';
     echo '<p>' . esc_html__('In PHP, where the page isn\'t cached:', 'honeill-visitor-city-detection') . '</p>';
-    echo '<pre style="background:#fff;border:1px solid #dcdcde;padding:12px;max-width:720px;overflow:auto"><code>'
-        . esc_html("\$city   = apply_filters( 'honeill_visitor_city_detection_city', '' );        // 'Newcastle upon Tyne'\n\$region = apply_filters( 'honeill_visitor_city_detection_region_code', '' ); // 'ENG'\n\$zone   = apply_filters( 'honeill_visitor_city_detection_time_zone', '' );   // 'Europe/London'")
+    echo '<pre class="honeill-vcity-code"><code>'
+        . esc_html("// e.g. 'Newcastle upon Tyne', 'ENG' and 'Europe/London'\n\$city = apply_filters( 'honeill_visitor_city_detection_city', '' );\n\$region = apply_filters( 'honeill_visitor_city_detection_region_code', '' );\n\$zone = apply_filters( 'honeill_visitor_city_detection_time_zone', '' );")
         . '</code></pre>';
-    echo '<p>' . esc_html('GET ' . rest_url('honeill-visitor-city-detection/v1/location')) . '</p>';
+    echo '<p>' . esc_html__('Or over the REST API (handy for front-end JavaScript), or from the command line (WP-CLI):', 'honeill-visitor-city-detection') . '</p>';
+    echo '<pre class="honeill-vcity-code"><code>' . esc_html('GET ' . rest_url('honeill-visitor-city-detection/v1/location') . "\n\nwp honeill-city status\nwp honeill-city lookup 81.2.69.160\nwp honeill-city log") . '</code></pre>';
 
     echo '<p><a class="button" href="' . esc_url($locations) . '">' . esc_html__('Manage locations', 'honeill-visitor-city-detection') . '</a></p>';
 
-    echo '<h2>' . esc_html__('Usage statistics (Visitor City Detection)', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h2 class="honeill-vcity-section">' . esc_html__('Usage statistics (Visitor City Detection)', 'honeill-visitor-city-detection') . '</h2>';
     Honeill_Visitor_City_Detection_Telemetry::render_setting();
 }
 
