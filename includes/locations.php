@@ -20,11 +20,13 @@ function honeill_visitor_city_detection_register_locations() {
             'search_items'       => __('Search locations', 'honeill-visitor-city-detection'),
             'not_found'          => __('No locations yet. Add your branches or stores, and the Nearest location block will show visitors the closest.', 'honeill-visitor-city-detection'),
             'not_found_in_trash' => __('No locations in the bin.', 'honeill-visitor-city-detection'),
+            'filter_items_list'     => __('Filter locations list', 'honeill-visitor-city-detection'),
+            'items_list_navigation' => __('Locations list navigation', 'honeill-visitor-city-detection'),
+            'items_list'            => __('Locations list', 'honeill-visitor-city-detection'),
         ),
         'public'       => false,
         'show_ui'      => true,
-        'show_in_menu' => true,
-        'menu_icon'    => 'dashicons-location',
+        'show_in_menu' => false, // a tab on Settings → Honeill Visitor Country Detection, not a menu item of its own
         'supports'     => array('title', 'page-attributes'),
         'map_meta_cap' => true,
         'capability_type' => 'page',
@@ -32,6 +34,42 @@ function honeill_visitor_city_detection_register_locations() {
     foreach (array('address' => 'string', 'url' => 'string', 'latitude' => 'number', 'longitude' => 'number') as $key => $type) {
         register_post_meta('honeill_city_loc', '_honeill_city_' . $key, array('type' => $type, 'single' => true, 'show_in_rest' => false));
     }
+}
+
+/** The Locations tab on Visitor Country Detection's screen opens the list. */
+add_action('admin_init', 'honeill_visitor_city_detection_locations_tab_redirect');
+function honeill_visitor_city_detection_locations_tab_redirect() {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only navigation
+    if (isset($_GET['page'], $_GET['tab']) && $_GET['page'] === 'honeill-visitor-country-detection' && $_GET['tab'] === 'locations') {
+        wp_safe_redirect(admin_url('edit.php?post_type=honeill_city_loc'));
+        exit;
+    }
+}
+
+/** On the Locations screens, keep Settings → Honeill Visitor Country Detection highlighted. */
+add_filter('parent_file', 'honeill_visitor_city_detection_locations_parent');
+function honeill_visitor_city_detection_locations_parent($parent_file) {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    return $screen && $screen->post_type === 'honeill_city_loc' ? 'options-general.php' : $parent_file;
+}
+add_filter('submenu_file', 'honeill_visitor_city_detection_locations_submenu');
+function honeill_visitor_city_detection_locations_submenu($submenu_file) {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    return $screen && $screen->post_type === 'honeill_city_loc' ? 'honeill-visitor-country-detection' : $submenu_file;
+}
+
+/** The same tabs as Visitor Country Detection's screen, above the list (printed once, where the list shows its views). */
+add_filter('views_edit-honeill_city_loc', 'honeill_visitor_city_detection_locations_nav');
+function honeill_visitor_city_detection_locations_nav($views) {
+    $base = admin_url('options-general.php?page=honeill-visitor-country-detection');
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Visitor location settings', 'honeill-visitor-city-detection') . '">';
+    foreach (honeill_visitor_country_detection_settings_tabs() as $slug => $label) {
+        $current = $slug === 'locations';
+        $url = $current ? admin_url('edit.php?post_type=honeill_city_loc') : ($slug === 'settings' ? $base : add_query_arg('tab', $slug, $base));
+        echo '<a href="' . esc_url($url) . '" class="nav-tab' . ($current ? ' nav-tab-active' : '') . '"' . ($current ? ' aria-current="page"' : '') . '>' . esc_html($label) . '</a>';
+    }
+    echo '</nav>';
+    return $views;
 }
 
 add_action('add_meta_boxes_honeill_city_loc', 'honeill_visitor_city_detection_location_box');

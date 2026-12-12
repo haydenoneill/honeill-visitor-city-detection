@@ -15,11 +15,11 @@ City, region, postcode and approximate area for Honeill Visitor Country Detectio
 An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/honeill-visitor-country-detection/). When it's active, Visitor Country Detection downloads MaxMind's free GeoLite2 **City** database instead of the Country one, using the same licence key, and this plugin adds:
 
 * **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities. For example, a Scottish offer only for Scotland, or a UK delivery message hidden from everyone else.
-* **Nearest location block:** add your branches, stores or offices under **Locations**, and visitors see the list with the closest first.
+* **Nearest location block:** add your branches, stores or offices on the **Locations** tab (Settings → Honeill Visitor Country Detection), and visitors see the list with the closest first.
 * **For developers:** filters for city, region, region code, postcode, time zone and approximate coordinates, a REST endpoint, and `wp honeill-city` WP-CLI commands.
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
 * **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates always come with their accuracy radius, and the Nearest location block says "near you" rather than "nearest" when it can't really tell.
-* **Analytics (optional, on by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. It respects the WP Consent API.
+* **Analytics (optional, off by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. With a consent plugin that supports the WP Consent API, it's only sent with consent to statistics.
 * **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Diagnostics tab.
 * **A log** of lookup problems, with adjustable detail, and a Site Health check.
 
@@ -35,8 +35,8 @@ Optional usage statistics:
 
 * **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author.
 * **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
-* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased.
-* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server software, the active theme's name and the PHP memory limit. No personal data or content is sent.
+* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
+* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
 * **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
 
 == Installation ==
@@ -69,7 +69,7 @@ No. MaxMind's licence doesn't allow identifying a household or person, and the p
 
 = How much disk space does it need? =
 
-About 50 MB for the City database, compared with about 3 MB for the Country one. Visitor Country Detection checks there's room before downloading, and keeps the Country database if the download fails.
+About 65 MB for the City database, compared with about 10 MB for the Country one. Visitor Country Detection checks there's room before downloading, and keeps the Country database if the download fails.
 
 = I use Cloudflare. Do I need to do anything? =
 

@@ -14,7 +14,7 @@ function honeill_visitor_city_detection_register_blocks() {
     wp_register_script('honeill-visitor-city-detection-view', plugins_url('assets/view.js', HONEILL_VISITOR_CITY_DETECTION_FILE), array(), HONEILL_VISITOR_CITY_DETECTION_VERSION, array('in_footer' => true, 'strategy' => 'defer'));
     wp_localize_script('honeill-visitor-city-detection-view', 'honeillVisitorCity', array(
         'rest'  => rest_url('honeill-visitor-city-detection/v1/location'),
-        'track' => get_option('honeill_visitor_city_detection_track', '1') === '1',
+        'track' => get_option('honeill_visitor_city_detection_track', '0') === '1',
         'i18n'  => array(
             'nearest'       => __('Nearest to you', 'honeill-visitor-city-detection'),
             'sortedCertain' => __('Sorted by distance from your approximate location.', 'honeill-visitor-city-detection'),
@@ -46,7 +46,7 @@ function honeill_visitor_city_detection_clean_list($value) {
  * @param array<string,mixed> $rule    mode, countries, regions, cities, label.
  * @param string              $content Already-rendered inner HTML.
  */
-function honeill_visitor_city_detection_show_markup($rule, $content) {
+function honeill_visitor_city_detection_show_markup($rule, $content, $wrapper = 'class="honeill-city-show"') {
     $mode = isset($rule['mode']) && $rule['mode'] === 'hide' ? 'hide' : 'show';
     $countries = honeill_visitor_city_detection_clean_list($rule['countries'] ?? '');
     $regions = honeill_visitor_city_detection_clean_list($rule['regions'] ?? '');
@@ -59,14 +59,15 @@ function honeill_visitor_city_detection_show_markup($rule, $content) {
     wp_enqueue_script('honeill-visitor-city-detection-view');
 
     return sprintf(
-        '<div class="honeill-city-show" data-mode="%1$s" data-countries="%2$s" data-regions="%3$s" data-cities="%4$s" data-label="%5$s"%6$s>%7$s</div>',
+        '<div %8$s data-mode="%1$s" data-countries="%2$s" data-regions="%3$s" data-cities="%4$s" data-label="%5$s"%6$s>%7$s</div>',
         esc_attr($mode),
         esc_attr($countries),
         esc_attr($regions),
         esc_attr($cities),
         esc_attr(substr(sanitize_text_field($rule['label'] ?? ''), 0, 100)),
         $mode === 'show' ? ' hidden' : '',
-        $content
+        $content,
+        $wrapper // already escaped (get_block_wrapper_attributes() or the fixed default)
     );
 }
 
@@ -75,7 +76,8 @@ function honeill_visitor_city_detection_show_markup($rule, $content) {
  * @param string              $content
  */
 function honeill_visitor_city_detection_render_show($attributes, $content) {
-    return honeill_visitor_city_detection_show_markup($attributes, $content);
+    // The block's alignment, extra classes and anchor, as set in the editor.
+    return honeill_visitor_city_detection_show_markup($attributes, $content, get_block_wrapper_attributes(array('class' => 'honeill-city-show')));
 }
 
 /**
