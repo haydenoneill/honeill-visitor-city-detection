@@ -63,7 +63,8 @@
 
 	/** Only a real answer is kept for the visit; "unknown" (for example before a database is installed) is asked again next page. */
 	function worthKeeping( visitor ) {
-		return !! ( visitor && visitor.country );
+		// Kept for the visit only once the City data is really in use; until then, ask again next page.
+		return !! ( visitor && visitor.country && visitor.city_ready !== false );
 	}
 
 	if ( typeof module !== 'undefined' && module.exports ) {

@@ -130,7 +130,7 @@ function honeill_visitor_city_detection_lookup($ip) {
     try {
         $record = $reader->get($ip);
     } catch (\Throwable $e) {
-        Honeill_Visitor_City_Detection_Logger::warning('lookup_failed', __('An address couldn\'t be looked up in the database.', 'honeill-visitor-city-detection'), array('ip' => $ip, 'exception' => $e->getMessage()));
+        Honeill_Visitor_City_Detection_Logger::warning('lookup_failed', __('An address couldn\'t be looked up in the database.', 'honeill-visitor-city-detection'), array('exception' => $e->getMessage())); // never the address
         return honeill_visitor_city_detection_empty();
     }
     return honeill_visitor_city_detection_from_record($record, honeill_visitor_city_detection_language());
@@ -174,11 +174,11 @@ function honeill_visitor_city_detection_visitor() {
         return $visitor;
     }
     $visitor = honeill_visitor_city_detection_lookup($ip);
-    if (!honeill_visitor_country_detection_reader()) {
-        return $visitor; // no database yet: don't cache "unknown"
+    if (!honeill_visitor_city_detection_db_ready()) {
+        return $visitor; // no City database yet (or only the Country one): don't cache "no city"
     }
     wp_cache_set($key, $visitor, 'honeill_visitor_city_detection', 10 * MINUTE_IN_SECONDS);
-    Honeill_Visitor_City_Detection_Logger::debug('lookup', 'Visitor looked up in the database.', array('ip' => $ip, 'city' => $visitor['city'], 'region_code' => $visitor['region_code']));
+    Honeill_Visitor_City_Detection_Logger::debug('lookup', 'Visitor looked up in the database.', array('found_city' => $visitor['city'] !== null)); // never who or where
     return $visitor;
 }
 

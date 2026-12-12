@@ -38,6 +38,7 @@ final class WP_REST_Server { const READABLE = 'GET'; }
 // Visitor Country Detection 1.6.1's public API, as the add-on uses it.
 function honeill_visitor_country_detection_settings_tabs() { return apply_filters('honeill_visitor_country_detection_settings_tabs', array()); }
 function honeill_visitor_country_detection_installed_edition() { return $GLOBALS['installed'] ?? 'GeoLite2-City'; }
+function honeill_visitor_country_detection_db_path() { return $GLOBALS['db_path'] ?? __FILE__; } // readable unless a test points it elsewhere
 function honeill_visitor_country_detection_reader() { return false; }
 function honeill_visitor_country_detection_check_edition() {}
 function honeill_visitor_country_detection_client_ip() { return $GLOBALS['client_ip'] ?? ''; }
@@ -118,7 +119,7 @@ foreach (array('city', 'region', 'region_code', 'postcode', 'time_zone', 'coordi
 check('the lookup returns exactly these fields', array_keys(honeill_visitor_city_detection_lookup('81.2.69.160')), array('city', 'region', 'region_code', 'postcode', 'latitude', 'longitude', 'radius_km', 'time_zone'));
 check('an earlier filter value wins', apply_filters('honeill_visitor_city_detection_city', 'Durham'), 'Durham');
 check('Visitor Country Detection is asked for the City database', apply_filters('honeill_visitor_country_detection_edition', 'GeoLite2-Country'), 'GeoLite2-City');
-check('the City tab is added to Visitor Country Detection\'s settings screen', apply_filters('honeill_visitor_country_detection_settings_tabs', array()), array('city' => 'City'));
+check('the City and Locations tabs are added to Visitor Country Detection\'s settings screen', apply_filters('honeill_visitor_country_detection_settings_tabs', array()), array('city' => 'City', 'locations' => 'Locations'));
 honeill_visitor_city_detection_register_rest();
 check('REST route /location', in_array('honeill-visitor-city-detection/v1/location', $GLOBALS['routes'] ?? array(), true), true);
 check('block and shortcode names', array(json_decode(file_get_contents(dirname(__DIR__) . '/blocks/show-for-location/block.json'), true)['name'], json_decode(file_get_contents(dirname(__DIR__) . '/blocks/nearest-location/block.json'), true)['name']), array('honeill-city/show-for-location', 'honeill-city/nearest-location'));
