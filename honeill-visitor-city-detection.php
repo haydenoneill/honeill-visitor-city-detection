@@ -54,6 +54,7 @@ function honeill_visitor_city_detection_boot() {
 /** The City tab on Visitor Country Detection's settings screen: one place for everything about visitor location. */
 function honeill_visitor_city_detection_tab($tabs) {
     $tabs['city'] = __('City', 'honeill-visitor-city-detection');
+    $tabs['locations'] = __('Locations', 'honeill-visitor-city-detection');
     return $tabs;
 }
 
@@ -98,6 +99,14 @@ function honeill_visitor_city_detection_deactivate() {
  * REST: GET /wp-json/honeill-visitor-city-detection/v1/location
  * ------------------------------------------------------------------------- */
 
+/** Whether the City database is really on disk (not just recorded as installed: the licence rules can delete it). */
+function honeill_visitor_city_detection_db_ready() {
+    return honeill_visitor_city_detection_ready()
+        && honeill_visitor_country_detection_installed_edition() === 'GeoLite2-City'
+        && is_readable(honeill_visitor_country_detection_db_path())
+        && honeill_visitor_country_detection_reader(); // also false for a database past MaxMind's 30 days
+}
+
 add_action('rest_api_init', 'honeill_visitor_city_detection_register_rest');
 function honeill_visitor_city_detection_register_rest() {
     if (!honeill_visitor_city_detection_ready()) {
@@ -118,7 +127,8 @@ function honeill_visitor_city_detection_rest_location() {
             'continent' => apply_filters('honeill_visitor_country_detection_continent_code', ''),
             'in_eu'     => (bool) apply_filters('honeill_visitor_country_detection_in_eu', false),
         ),
-        honeill_visitor_city_detection_visitor()
+        honeill_visitor_city_detection_visitor(),
+        array('city_ready' => honeill_visitor_city_detection_db_ready() || get_option('honeill_visitor_city_detection_cloudflare') === '1')
     ));
     // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
     foreach (wp_get_nocache_headers() as $name => $value) {
@@ -165,7 +175,7 @@ function honeill_visitor_city_detection_site_health() {
         $result['status'] = 'critical';
         $result['label'] = __('City detection needs Visitor Country Detection 1.6.1 or later', 'honeill-visitor-city-detection');
         $result['description'] = '<p>' . esc_html__('Update or activate Honeill Visitor Country Detection.', 'honeill-visitor-city-detection') . '</p>';
-    } elseif (honeill_visitor_country_detection_installed_edition() !== 'GeoLite2-City') {
+    } elseif (!honeill_visitor_city_detection_db_ready()) {
         $result['status'] = 'recommended';
         $result['label'] = __('The City database hasn\'t been downloaded yet', 'honeill-visitor-city-detection');
         $result['description'] = '<p>' . esc_html__('Visitor Country Detection downloads it in the background once a MaxMind licence key is set. Until then only the country is known. Check its settings screen for errors.', 'honeill-visitor-city-detection') . '</p>';
@@ -189,6 +199,9 @@ function honeill_visitor_city_detection_settings_url() {
 
 add_filter('plugin_action_links_' . plugin_basename(__FILE__), 'honeill_visitor_city_detection_action_links');
 function honeill_visitor_city_detection_action_links($links) {
+    if (!honeill_visitor_city_detection_ready()) {
+        return $links; // its settings live on Visitor Country Detection's screen
+    }
     array_unshift($links, '<a href="' . esc_url(honeill_visitor_city_detection_settings_url()) . '">' . esc_html__('Settings', 'honeill-visitor-city-detection') . '</a>');
     return $links;
 }
@@ -220,7 +233,7 @@ function honeill_visitor_city_detection_handle_lookup() {
     $ip = isset($_POST['ip']) ? trim(sanitize_text_field(wp_unslash($_POST['ip']))) : '';
     if (!filter_var($ip, FILTER_VALIDATE_IP)) {
         honeill_visitor_city_detection_set_notice('error', __('That isn\'t a valid IPv4 or IPv6 address.', 'honeill-visitor-city-detection'));
-    } elseif (!honeill_visitor_city_detection_ready() || honeill_visitor_country_detection_installed_edition() !== 'GeoLite2-City') {
+    } elseif (!honeill_visitor_city_detection_ready() || !honeill_visitor_city_detection_db_ready()) {
         honeill_visitor_city_detection_set_notice('warning', __('The City database isn\'t installed yet, so nothing can be looked up.', 'honeill-visitor-city-detection'));
     } else {
         set_transient('honeill_visitor_city_detection_lookup_' . get_current_user_id(), array('ip' => $ip) + honeill_visitor_city_detection_lookup($ip), MINUTE_IN_SECONDS);
@@ -290,7 +303,7 @@ function honeill_visitor_city_detection_settings_page() {
     $country_settings = admin_url('options-general.php?page=honeill-visitor-country-detection');
     $locations = admin_url('edit.php?post_type=honeill_city_loc');
     echo '<h2>' . esc_html__('Status', 'honeill-visitor-city-detection') . '</h2>';
-    if ($edition === 'GeoLite2-City') {
+    if (honeill_visitor_city_detection_db_ready()) {
         echo '<p>' . esc_html__('The City database is installed. Visitor Country Detection keeps it updated every week, using your MaxMind licence key.', 'honeill-visitor-city-detection') . '</p>';
     } else {
         echo '<div class="notice notice-warning inline"><p>' . wp_kses_post(sprintf(
@@ -319,28 +332,30 @@ function honeill_visitor_city_detection_settings_page() {
     submit_button(__('Look up', 'honeill-visitor-city-detection'), 'secondary', 'submit', false);
     echo '</form>';
     if (is_array($found)) {
-        echo '<table class="widefat striped" style="max-width:720px"><caption>' . esc_html($found['ip']) . '</caption><tbody>';
+        // The result of the lookup just made: focused so keyboard and screen-reader users land on it.
+        echo '<table id="honeill-vcity-lookup-result" tabindex="-1" class="widefat striped" style="max-width:720px"><caption>' . esc_html($found['ip']) . '</caption><tbody>';
         honeill_visitor_city_detection_result_rows($found);
         echo '</tbody></table>';
+        wp_print_inline_script_tag("document.getElementById('honeill-vcity-lookup-result').focus();");
     }
 
     // Settings.
-    echo '<h2 class="honeill-vcity-section">' . esc_html__('Settings', 'honeill-visitor-city-detection') . '</h2>';
+    echo '<h2 class="honeill-vcity-section">' . esc_html__('City options', 'honeill-visitor-city-detection') . '</h2>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
     wp_nonce_field('honeill_visitor_city_detection_save');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_save">';
     echo '<table class="form-table" role="presentation">';
-    echo '<tr><th scope="row">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</th><td><label><input type="checkbox" name="cloudflare" value="1"' . checked(get_option('honeill_visitor_city_detection_cloudflare'), '1', false) . '> ' . esc_html__('Use Cloudflare\'s visitor location headers when requests come through Cloudflare', 'honeill-visitor-city-detection') . '</label>';
+    echo '<tr><th scope="row">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="cloudflare" value="1"' . checked(get_option('honeill_visitor_city_detection_cloudflare'), '1', false) . '> ' . esc_html__('Use Cloudflare\'s visitor location headers when requests come through Cloudflare', 'honeill-visitor-city-detection') . '</label></fieldset>';
     echo '<p class="description">' . esc_html__('Turn on the "Add visitor location headers" managed transform in Cloudflare first. Cloudflare doesn\'t say how accurate a location is, so the Nearest location block is more cautious with it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
-    echo '<tr><th scope="row">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</th><td><label><input type="checkbox" name="track" value="1"' . checked(get_option('honeill_visitor_city_detection_track', '1'), '1', false) . '> ' . esc_html__('Send a vcd_location_variant_shown event to the data layer when a labelled Show for location block is shown', 'honeill-visitor-city-detection') . '</label>';
-    echo '<p class="description">' . esc_html__('Only the label you gave the block is sent, never the visitor\'s location. Nothing is sent unless your tag manager picks it up, and with the WP Consent API installed, only with consent to statistics.', 'honeill-visitor-city-detection') . '</p></td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="track" value="1"' . checked(get_option('honeill_visitor_city_detection_track', '0'), '1', false) . '> ' . esc_html__('Send a vcd_location_variant_shown event to the data layer when a labelled Show for location block is shown', 'honeill-visitor-city-detection') . '</label></fieldset>';
+    echo '<p class="description">' . esc_html__('Off by default. Only the label you gave the block is sent, never the visitor\'s location. With a consent plugin that supports the WP Consent API, it is only sent with consent to statistics; without one, check your cookie banner covers it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
     echo '</table>';
     submit_button(__('Save settings', 'honeill-visitor-city-detection'));
     echo '</form>';
 
     // How to use it.
     echo '<h2 class="honeill-vcity-section">' . esc_html__('Use it', 'honeill-visitor-city-detection') . '</h2>';
-    echo '<p>' . esc_html__('In the block editor, add a Show for location block and put content inside it, or a Nearest location block to list your Locations (in the admin menu) nearest first. Both work with page caching. In classic content use the shortcode:', 'honeill-visitor-city-detection') . '</p>';
+    echo '<p>' . esc_html__('In the block editor, add a Show for location block and put content inside it, or a Nearest location block to list your Locations (on the Locations tab) nearest first. Both work with page caching. In classic content use the shortcode:', 'honeill-visitor-city-detection') . '</p>';
     echo '<pre class="honeill-vcity-code"><code>' . esc_html('[honeill_location countries="GB" regions="SCT"]Scottish offer[/honeill_location]') . '</code></pre>';
     echo '<p>' . esc_html__('In PHP, where the page isn\'t cached:', 'honeill-visitor-city-detection') . '</p>';
     echo '<pre class="honeill-vcity-code"><code>'
@@ -445,7 +460,7 @@ if (defined('WP_CLI') && WP_CLI) {
             if (!filter_var($ip, FILTER_VALIDATE_IP)) {
                 WP_CLI::error('That isn\'t a valid IP address.');
             }
-            if (!honeill_visitor_city_detection_ready() || honeill_visitor_country_detection_installed_edition() !== 'GeoLite2-City') {
+            if (!honeill_visitor_city_detection_ready() || !honeill_visitor_city_detection_db_ready()) {
                 WP_CLI::error('The City database isn\'t installed. Check: wp honeill-country status');
             }
             $found = array('ip' => $ip) + honeill_visitor_city_detection_lookup($ip);
@@ -465,7 +480,7 @@ if (defined('WP_CLI') && WP_CLI) {
                 array('item' => 'Visitor Country Detection 1.6.1+', 'value' => $ready ? 'yes' : 'no'),
                 array('item' => 'installed database', 'value' => $ready ? (honeill_visitor_country_detection_installed_edition() ?: 'none') : 'n/a'),
                 array('item' => 'Cloudflare headers', 'value' => get_option('honeill_visitor_city_detection_cloudflare') === '1' ? 'on' : 'off'),
-                array('item' => 'analytics events', 'value' => get_option('honeill_visitor_city_detection_track', '1') === '1' ? 'on' : 'off'),
+                array('item' => 'analytics events', 'value' => get_option('honeill_visitor_city_detection_track', '0') === '1' ? 'on' : 'off'),
                 array('item' => 'locations', 'value' => $ready ? (string) count(honeill_visitor_city_detection_locations()) : 'n/a'),
             );
             WP_CLI\Utils\format_items('table', $rows, array('item', 'value'));
