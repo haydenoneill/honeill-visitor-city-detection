@@ -2,11 +2,12 @@
 
 An add-on for [Honeill Visitor Country Detection](https://github.com/haydenoneill/honeill-visitor-country-detection) that adds city, region, postcode, approximate area and time zone, plus two blocks that work with page caching: **Show for location** and **Nearest location**.
 
+[![WordPress.org](https://img.shields.io/wordpress/plugin/v/honeill-visitor-city-detection?label=WordPress.org)](https://wordpress.org/plugins/honeill-visitor-city-detection/)
 ![Requires WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-21759b)
 ![Requires PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
 ![License GPLv2+](https://img.shields.io/badge/license-GPLv2%2B-blue)
 
-**Status:** submitted to WordPress.org and awaiting review. Until it's approved, install it from this repository.
+**Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-visitor-city-detection/>
 
 ## How it fits together
 
