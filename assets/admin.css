@@ -1,0 +1,24 @@
+/* Honeill Visitor City Detection: the City tab on Honeill Visitor Country Detection's settings screen. */
+.honeill-city-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
+.honeill-city-section {
+    margin-top: 28px;
+}
+
+.honeill-city-result {
+    max-width: 720px;
+}
+
+.honeill-city-result th {
+    width: 12em;
+}
+
+.honeill-city-log-context {
+    white-space: pre-wrap;
+}

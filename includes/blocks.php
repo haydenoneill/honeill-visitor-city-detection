@@ -9,32 +9,32 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_action('init', 'honeill_visitor_city_detection_register_blocks');
-function honeill_visitor_city_detection_register_blocks() {
-    wp_register_script('honeill-visitor-city-detection-view', plugins_url('assets/view.js', HONEILL_VISITOR_CITY_DETECTION_FILE), array(), HONEILL_VISITOR_CITY_DETECTION_VERSION, array('in_footer' => true, 'strategy' => 'defer'));
-    wp_register_style('honeill-visitor-city-detection', plugins_url('assets/blocks.css', HONEILL_VISITOR_CITY_DETECTION_FILE), array(), HONEILL_VISITOR_CITY_DETECTION_VERSION);
-    wp_localize_script('honeill-visitor-city-detection-view', 'honeillVisitorCity', array(
-        'rest'  => rest_url('honeill-visitor-city-detection/v1/location'),
-        'track' => get_option('honeill_visitor_city_detection_track', '0') === '1',
-        'i18n'  => array(
-            'nearest'       => __('Nearest to you', 'honeill-visitor-city-detection'),
+add_action('init', 'honeill_city_register_blocks');
+function honeill_city_register_blocks() {
+    wp_register_script('honeill-city-view', plugins_url('assets/view.js', HONEILL_CITY_FILE), array(), HONEILL_CITY_VERSION, array('in_footer' => true, 'strategy' => 'defer'));
+    wp_register_style('honeill-visitor-city-detection', plugins_url('assets/blocks.css', HONEILL_CITY_FILE), array(), HONEILL_CITY_VERSION);
+    wp_localize_script('honeill-city-view', 'honeillCity', array(
+        'rest' => rest_url('honeill-visitor-city-detection/v1/location'),
+        'track' => get_option('honeill_city_track', '0') === '1',
+        'i18n' => array(
+            'nearest' => __('Nearest to you', 'honeill-visitor-city-detection'),
             'sortedCertain' => __('Sorted by distance from your approximate location.', 'honeill-visitor-city-detection'),
-            'sortedApprox'  => __('Sorted by distance from your approximate location. We can\'t tell exactly which is closest, so check the addresses.', 'honeill-visitor-city-detection'),
+            'sortedApprox' => __('Sorted by distance from your approximate location. We can\'t tell exactly which is closest, so check the addresses.', 'honeill-visitor-city-detection'),
         ),
     ));
 
-    $dir = dirname(HONEILL_VISITOR_CITY_DETECTION_FILE) . '/blocks/';
-    register_block_type($dir . 'show-for-location', array('render_callback' => 'honeill_visitor_city_detection_render_show'));
-    register_block_type($dir . 'nearest-location', array('render_callback' => 'honeill_visitor_city_detection_render_nearest'));
+    $dir = dirname(HONEILL_CITY_FILE) . '/blocks/';
+    register_block_type($dir . 'show-for-location', array('render_callback' => 'honeill_city_render_show'));
+    register_block_type($dir . 'nearest-location', array('render_callback' => 'honeill_city_render_nearest'));
     foreach (array('honeill-city-show-for-location-editor-script', 'honeill-city-nearest-location-editor-script') as $handle) {
         wp_set_script_translations($handle, 'honeill-visitor-city-detection');
     }
 
-    add_shortcode('honeill_location', 'honeill_visitor_city_detection_shortcode');
+    add_shortcode('honeill_location', 'honeill_city_shortcode');
 }
 
 /** A comma-separated list, tidied: trimmed, de-duplicated, at most 100 entries of 80 characters. */
-function honeill_visitor_city_detection_clean_list($value) {
+function honeill_city_clean_list($value) {
     $items = array_filter(array_map(static function ($item) {
         return mb_substr(trim(sanitize_text_field($item)), 0, 80); // cut by character, so a long non-English name stays valid UTF-8
     }, explode(',', (string) $value)), 'strlen');
@@ -42,8 +42,8 @@ function honeill_visitor_city_detection_clean_list($value) {
 }
 
 /** Country codes as MaxMind gives them: "UK" is the code people type, "GB" the one visitors have. */
-function honeill_visitor_city_detection_clean_countries($value) {
-    return honeill_visitor_city_detection_clean_list(preg_replace('/(^|,)\s*uk\s*(?=,|$)/i', '$1GB', (string) $value));
+function honeill_city_clean_countries($value) {
+    return honeill_city_clean_list(preg_replace('/(^|,)\s*uk\s*(?=,|$)/i', '$1GB', (string) $value));
 }
 
 /**
@@ -52,17 +52,17 @@ function honeill_visitor_city_detection_clean_countries($value) {
  * @param array<string,mixed> $rule    mode, countries, regions, cities, label.
  * @param string              $content Already-rendered inner HTML.
  */
-function honeill_visitor_city_detection_show_markup($rule, $content, $wrapper = 'class="honeill-city-show"') {
+function honeill_city_show_markup($rule, $content, $wrapper = 'class="honeill-city-show"') {
     $mode = isset($rule['mode']) && $rule['mode'] === 'hide' ? 'hide' : 'show';
-    $countries = honeill_visitor_city_detection_clean_countries($rule['countries'] ?? '');
-    $regions = honeill_visitor_city_detection_clean_list($rule['regions'] ?? '');
-    $cities = honeill_visitor_city_detection_clean_list($rule['cities'] ?? '');
+    $countries = honeill_city_clean_countries($rule['countries'] ?? '');
+    $regions = honeill_city_clean_list($rule['regions'] ?? '');
+    $cities = honeill_city_clean_list($rule['cities'] ?? '');
 
     if ($countries === '' && $regions === '' && $cities === '') {
         return $content; // no rule yet: everyone sees it
     }
 
-    wp_enqueue_script('honeill-visitor-city-detection-view');
+    wp_enqueue_script('honeill-city-view');
     wp_enqueue_style('honeill-visitor-city-detection');
 
     return sprintf(
@@ -82,9 +82,9 @@ function honeill_visitor_city_detection_show_markup($rule, $content, $wrapper = 
  * @param array<string,mixed> $attributes
  * @param string              $content
  */
-function honeill_visitor_city_detection_render_show($attributes, $content) {
+function honeill_city_render_show($attributes, $content) {
     // The block's alignment, extra classes and anchor, as set in the editor.
-    return honeill_visitor_city_detection_show_markup($attributes, $content, get_block_wrapper_attributes(array('class' => 'honeill-city-show')));
+    return honeill_city_show_markup($attributes, $content, get_block_wrapper_attributes(array('class' => 'honeill-city-show')));
 }
 
 /**
@@ -93,18 +93,18 @@ function honeill_visitor_city_detection_render_show($attributes, $content) {
  * @param array<string,string>|string $atts
  * @param string|null                 $content
  */
-function honeill_visitor_city_detection_shortcode($atts, $content = null) {
+function honeill_city_shortcode($atts, $content = null) {
     $atts = shortcode_atts(array('mode' => 'show', 'countries' => '', 'regions' => '', 'cities' => '', 'label' => ''), $atts, 'honeill_location');
-    return honeill_visitor_city_detection_show_markup($atts, do_shortcode((string) $content));
+    return honeill_city_show_markup($atts, do_shortcode((string) $content));
 }
 
 /** @param array<string,mixed> $attributes */
-function honeill_visitor_city_detection_render_nearest($attributes) {
-    $locations = honeill_visitor_city_detection_locations();
+function honeill_city_render_nearest($attributes) {
+    $locations = honeill_city_locations();
     if (!$locations) {
         return '';
     }
-    wp_enqueue_script('honeill-visitor-city-detection-view');
+    wp_enqueue_script('honeill-city-view');
     wp_enqueue_style('honeill-visitor-city-detection');
 
     $items = '';
