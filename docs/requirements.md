@@ -31,7 +31,7 @@ Visitor Country Detection (VCD) tells a site which country a visitor is in. Site
 
 | ID | Requirement | Acceptance criteria | Priority |
 |---|---|---|---|
-| D1 | VCD (1.6.1+) adds an `honeill_visitor_country_detection_edition` filter | Given VCD without the add-on, when it downloads, then it fetches `GeoLite2-Country` exactly as 1.5.1 does (contract test) | Must |
+| D1 | VCD (1.6.1+) adds an `honeill_vcd_edition` filter | Given VCD without the add-on, when it downloads, then it fetches `GeoLite2-Country` exactly as 1.5.1 does (contract test) | Must |
 | D2 | The add-on switches VCD to `GeoLite2-City` | Given both plugins active and a valid key, when the add-on is enabled, then VCD downloads the City database and all VCD functions, filters and REST fields return the same values as before | Must |
 | D3 | Safe fallback | Given a failed City download, then VCD keeps the existing database and logs a warning; country detection never stops | Must |
 | D4 | Clean removal | Given the add-on is deactivated, then VCD returns to the Country database at its next update and deletes the City file (MaxMind EULA) | Must |
@@ -41,9 +41,9 @@ Visitor Country Detection (VCD) tells a site which country a visitor is in. Site
 
 | ID | Requirement | Acceptance criteria | Priority |
 |---|---|---|---|
-| F1 | City lookup function | `honeill_visitor_city_detection_lookup($ip)` returns city, region (name and ISO code), postcode, latitude, longitude, accuracy radius (km) and time zone, or nulls when unknown | Must |
-| F2 | Current visitor | `honeill_visitor_city_detection_visitor()` returns F1 for the current visitor, using VCD's IP resolution and cache | Must |
-| F3 | Filters | `honeill_visitor_city_detection_city`, `_region`, `_postcode`, `_time_zone`, `_coordinates` filters, mirroring VCD's style | Must |
+| F1 | City lookup function | `honeill_city_lookup($ip)` returns city, region (name and ISO code), postcode, latitude, longitude, accuracy radius (km) and time zone, or nulls when unknown | Must |
+| F2 | Current visitor | `honeill_city_visitor()` returns F1 for the current visitor, using VCD's IP resolution and cache | Must |
+| F3 | Filters | `honeill_city_city`, `_region`, `_postcode`, `_time_zone`, `_coordinates` filters, mirroring VCD's style | Must |
 | F4 | REST | The add-on registers its own route, `GET /wp-json/honeill-visitor-city-detection/v1/location`, returning VCD's country fields plus the city fields; uncached (`Cache-Control: no-store`). VCD's route is unchanged | Must |
 | F5 | Show for location block and shortcode | Given an editor picks countries, regions or cities to show or hide for, when a page is served from a page cache, then the right content still appears for each visitor (rendered via REST) and a fallback shows while it loads or if JS is off | Must |
 | F6 | Nearest location | Given locations (name, address, link, coordinates; opening hours come with F7) stored as a private custom post type with WordPress's own list and edit screens, then the block shows the nearest one, measured from the visitor's accuracy circle; "nearest" is not claimed when the radius is larger than the distance between options | Should |

@@ -16,16 +16,32 @@ An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/
 
 * **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities. For example, a Scottish offer only for Scotland, or a UK delivery message hidden from everyone else. Countries use two-letter codes (GB or UK for the United Kingdom).
 * **Nearest location block:** add your branches, stores or offices on the **Locations** tab (Settings → Honeill Visitor Country Detection), and visitors see the list with the closest first.
-* **For developers:** filters for city, region, region code, postcode, time zone and approximate coordinates, a REST endpoint, and `wp honeill-city` WP-CLI commands.
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
 * **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates always come with their accuracy radius, and the Nearest location block says "near you" rather than "nearest" when it can't really tell.
 * **Analytics (optional, off by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. With a consent plugin that supports the WP Consent API, it's only sent with consent to statistics.
 * **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Diagnostics tab.
-* **A log** of lookup problems, with adjustable detail, and a Site Health check.
+* **A log** of lookup problems, with adjustable detail, a Site Health check, and its own section on the Help tab.
 
 Without JavaScript, "show" content stays hidden and "hide" content stays visible, so put your default content in a "hide" block.
 
 Deactivating the plugin switches Visitor Country Detection back to the smaller Country database straight away.
+
+**An example**
+
+A bakery chain with four shops adds each one on the Locations tab and puts a Nearest location block on its home page: a visitor in Durham sees the Durham shop first. A "Free delivery in Tyne and Wear" banner sits inside a Show for location block, so only people there see it.
+
+== How to use it ==
+
+1. Set up Honeill Visitor Country Detection first: it needs your free MaxMind account ID and licence key.
+2. Activate this plugin. The City database downloads by itself; the **City** tab under **Settings → Honeill Visitor Country Detection** says when it's ready and shows what it detects for you.
+3. To show content only to some places, add a **Show for location** block to a page, choose the countries, regions or cities, and put the content inside it.
+4. To list your branches nearest first, add them on the **Locations** tab, then add a **Nearest location** block to a page.
+
+Every setting is explained on the **Help** tab of the same screen, along with fixes for the common problems.
+
+== For developers ==
+
+There are filters for the city, region, region code, postcode, time zone and approximate coordinates, a REST route that is never cached, a `[honeill_location]` shortcode and `wp honeill-city` commands for WP-CLI. Examples are on the Help tab, and the full reference is in the [developer documentation on GitHub](https://github.com/haydenoneill/honeill-visitor-city-detection#readme).
 
 == External services ==
 
@@ -41,8 +57,8 @@ Optional usage statistics:
 
 == Installation ==
 
-1. Install and set up Honeill Visitor Country Detection 1.6.1 or later (it needs your free MaxMind account ID and licence key).
-2. Install and activate this plugin. The City database downloads in the background within a minute or so.
+1. Install and set up Honeill Visitor Country Detection 1.10.0 or later (it needs your free MaxMind account ID and licence key).
+2. In your WordPress dashboard, go to **Plugins → Add New**, search for "Honeill Visitor City Detection", then click **Install Now** and **Activate**. The City database downloads in the background within a minute or so.
 3. Check the **City** tab under **Settings → Honeill Visitor Country Detection**: it shows what it detects for you and lets you look up any IP address.
 
 == Frequently Asked Questions ==
@@ -79,10 +95,14 @@ About 65 MB for the City database, compared with about 10 MB for the Country one
 
 Optionally. In Cloudflare, turn on the "Add visitor location headers" managed transform, then tick "Use Cloudflare's visitor location headers" in this plugin's settings. Visitors coming through Cloudflare are then located by Cloudflare instead of the database.
 
+= Where do I find help? =
+
+On the Help tab under Settings → Honeill Visitor Country Detection, which covers this add-on too: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
+
 == Changelog ==
 
 = 0.1.0 =
-* Initial release: city, region, postcode, approximate area and time zone from MaxMind GeoLite2 City or Cloudflare's headers; Show for location block and shortcode; Nearest location block with a Locations list; filters, REST endpoint and WP-CLI; optional consent-aware analytics events; log and Site Health check.
+* Initial release: city, region, postcode, approximate area and time zone from MaxMind GeoLite2 City or Cloudflare's headers; Show for location block and shortcode; Nearest location block with a Locations list; filters, REST endpoint and WP-CLI; optional consent-aware analytics events; log and Site Health check; its own section on the Help tab.
 
 == Upgrade Notice ==
 

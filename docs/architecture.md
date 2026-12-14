@@ -1,7 +1,7 @@
 # Honeill Visitor City Detection: architecture
 
 - **Stage:** Released (0.1.0) · **Last updated:** 2026-12-14
-- **Covers:** the add-on, and the changes it needed in Visitor Country Detection (VCD) 1.6.0–1.6.1 (the add-on requires 1.6.1+)
+- **Covers:** the add-on, and the changes it needed in Visitor Country Detection (VCD) 1.6.0–1.6.1. Since VCD 1.10.0 gave its code the `honeill_vcd_` prefix (workspace ADR 0013), the add-on uses those names and requires VCD 1.10.0+; the names below are the current ones
 - **Requirements:** [requirements.md](requirements.md) · **Standard:** workspace `docs/wordpress-plugin-standard.md`
 
 ## Overview
@@ -23,11 +23,55 @@
 
 VCD stays the only thing that downloads, stores, ages and deletes MaxMind data. The add-on asks for the City edition and reads extra fields from the same database.
 
-## VCD 1.6.0 changes
+## Files
+
+```
+honeill-visitor-city-detection.php   header, version constant, requires, boot, edition switch, activation
+includes/upgrade.php                 one-time moves of names saved by earlier versions (shared Honeill file)
+includes/lookup.php                  MaxMind record and Cloudflare header mapping, filters
+includes/locations.php               Locations post type, list columns, Locations tab
+includes/blocks.php                  blocks, shortcode, view script registration
+includes/rest.php                    GET honeill-visitor-city-detection/v1/location
+includes/health.php                  Site Health test
+includes/admin.php                   the City tab and log section on Visitor Country Detection's screen, privacy text
+includes/help.php                    this add-on's part of the shared Help tab
+includes/cli.php                     wp honeill-city
+includes/logger.php, telemetry.php   shared Honeill files
+blocks/*/                            block.json and editor scripts (plain JS, no build step)
+assets/view.js                       front-end matching and nearest-location sorting
+assets/blocks.css                    minimal front-end layout, loaded only with the blocks or shortcode
+assets/admin.css, assets/admin.js    the City tab; nothing inline beyond small data
+uninstall.php                        removes settings, log table and Locations, under current and earlier names
+tests/run.php, tests/upgrade.php, tests/view.test.js    logic, Public API and upgrade checks (not shipped)
+```
+
+The main file is the header, the boot and the edition switch. REST, Site Health, the City tab and WP-CLI each have a file in `includes/`; the City tab's styles and its one script are in `assets/admin.css` and `assets/admin.js`.
+
+## What is stored
+
+| Where | Name | Notes |
+|---|---|---|
+| Option | `honeill_city_cloudflare`, `_track` | The two settings: use Cloudflare's location headers; send the dataLayer event |
+| Option | `honeill_city_version` | The version the one-time upgrade last ran for |
+| Option | `honeill_city_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry |
+| Table | `{prefix}honeill_city_log` | Diagnostics (the shared logger), 30 days and 1,000 rows |
+| Post type | `honeill_city_loc`, meta `_honeill_city_address`, `_url`, `_latitude`, `_longitude` | The site's own Locations |
+| Object cache | group `honeill_city` | Each visitor's result for 10 minutes, under Visitor Country Detection's salted key |
+| Transients | `honeill_city_lookup_{user}`, `honeill_city_notice_{user}` | The test lookup's result and one-shot notices on the City tab |
+| Cron | `honeill_city_telemetry_send`, `_telemetry_forget` | Only when usage statistics are on |
+
+- **Stored:** nothing about visitors. Locations are the site's own data. Logs never contain IP addresses (Debug stores a salted hash) or coordinates.
+- **Privacy text:** city-level processing, no storage, MaxMind attribution, Cloudflare headers when enabled.
+- **MaxMind EULA:**
+  - Coordinates are only ever shown with their radius and the note "approximate area".
+  - There's no map of visitors and no per-visitor history.
+  - VCD's 30-day destruction rule covers the City file.
+
+## What Visitor Country Detection provides
 
 All additive. Without the add-on, behaviour is identical to 1.5.1, and contract tests in VCD's CI prove it.
 
-1. **Edition filter.** `honeill_visitor_country_detection_edition` returns `GeoLite2-Country` by default. Any value other than `GeoLite2-Country` or `GeoLite2-City` is ignored. Used by the download URL, the legacy `edition_id` parameter and the stored file name.
+1. **Edition filter.** `honeill_vcd_edition` returns `GeoLite2-Country` by default. Any value other than `GeoLite2-Country` or `GeoLite2-City` is ignored. Used by the download URL, the legacy `edition_id` parameter and the stored file name.
 2. **File names carry their edition.** The random file name becomes `<edition>-<20 chars>.mmdb`. The validation regex accepts both editions, and `delete_database()` globs `GeoLite2-*`. Existing `GeoLite2-Country-…` names stay valid, so no migration is needed.
 3. **Edition switch.** A new option records the installed edition. When the filter and the installed edition differ (add-on activated or deactivated), VCD schedules a one-off update straight away. The old database keeps serving lookups until the new one has downloaded and been swapped in atomically, and only then is the old file deleted. If the download fails, the old database stays, a warning is logged and the retry follows the normal schedule. The 30-day licence rule still applies to whichever file is installed.
 4. **Streaming download.** The archive is written straight to a temporary file in VCD's protected folder (`wp_safe_remote_get` with `stream` and `filename`), then read with `gzopen` and scanned for the `.mmdb` entry in chunks. Memory use stays small for the City archive. The size ceilings stay, and the ceiling is checked against the edition's real size.
@@ -37,25 +81,9 @@ All additive. Without the add-on, behaviour is identical to 1.5.1, and contract 
 
 ## The add-on
 
-**Files**
+**Admin.** Settings are a **City** tab and saved places a **Locations** tab on VCD's settings screen (VCD's `honeill_vcd_settings_tabs` filter and `…_settings_tab_city` action); the Locations tab redirects to the CPT's list, which prints the same tabs. The log is a section of VCD's Diagnostics tab (`…_logs_tab_after`). Every form has its own nonce field name and button ID, so the forms sharing a screen never repeat an ID.
 
-```
-honeill-visitor-city-detection.php   bootstrap, edition switch, REST /location, privacy text, Site Health,
-                                     City tab and log section, WP-CLI wp honeill-city
-includes/lookup.php                  lookup(), visitor(), Cloudflare headers, filters
-includes/locations.php               CPT, meta box, list columns, Locations tab
-includes/blocks.php                  block and shortcode registration and server render
-includes/logger.php, telemetry.php   shared Honeill files (prefixed)
-blocks/show-for-location/            block.json, index.js (editor), index.asset.php
-blocks/nearest-location/
-assets/view.js                       front end: matching and nearest sorting
-assets/blocks.css                    minimal front-end layout
-tests/run.php, tests/view.test.js
-```
-
-**Admin.** Settings are a **City** tab and saved places a **Locations** tab on VCD's settings screen (VCD's `honeill_visitor_country_detection_settings_tabs` filter and `…_settings_tab_city` action); the Locations tab redirects to the CPT's list, which prints the same tabs. The log is a section of VCD's Diagnostics tab (`…_logs_tab_after`). Every form has its own nonce field name and button ID, so the forms sharing a screen never repeat an ID.
-
-**Bootstrap.** On `plugins_loaded`, if VCD's functions are missing (or VCD is older than 1.6.0), the add-on shows an admin notice and does nothing else. Otherwise it hooks the edition filter to return `GeoLite2-City`. Activation and deactivation clear VCD's `honeill_visitor_country_detection_switch_tried` transient (so an earlier failed attempt doesn't delay a deliberate switch by up to an hour) and call `honeill_visitor_country_detection_check_edition()`; deactivation removes the filter first. Proven on staging on 11 Dec 2026 with a throwaway test add-on built exactly this way: Country → City and back each took about a second.
+**Bootstrap.** On `plugins_loaded`, if VCD's functions are missing (or VCD is older than 1.6.0), the add-on shows an admin notice and does nothing else. Otherwise it hooks the edition filter to return `GeoLite2-City`. Activation and deactivation clear VCD's `honeill_vcd_switch_tried` transient (so an earlier failed attempt doesn't delay a deliberate switch by up to an hour) and call `honeill_vcd_check_edition()`; deactivation removes the filter first. Proven on staging on 11 Dec 2026 with a throwaway test add-on built exactly this way: Country → City and back each took about a second.
 
 **Lookup.** `lookup($ip)` calls VCD's `reader()->get($ip)` and maps:
 
@@ -69,9 +97,9 @@ tests/run.php, tests/view.test.js
 
 Names use the site locale when MaxMind has it (MaxMind ships de, en, es, fr, ja, pt-BR, ru, zh-CN), with English as the fallback. Every field may be null. Errors are logged and return nulls, never an exception.
 
-**Visitor.** `visitor()` uses VCD's `client_ip()`, a per-request static and the object cache (group `honeill_visitor_city_detection`, key from VCD's salted `wp_hash`, 10 minutes). Behind Cloudflare with the add-on's "Use Cloudflare location headers" setting on, it uses `cf-ipcity`, `cf-region`, `cf-region-code`, `cf-postal-code`, `cf-iplatitude`, `cf-iplongitude` and `cf-timezone`. Those headers come from Cloudflare's "Add visitor location headers" managed transform and are only trusted when VCD's `resolve()` saw a Cloudflare hop. The radius is null in that case, because Cloudflare doesn't supply one.
+**Visitor.** `visitor()` uses VCD's `client_ip()`, a per-request static and the object cache (group `honeill_city`, key from VCD's salted `wp_hash`, 10 minutes). Behind Cloudflare with the add-on's "Use Cloudflare location headers" setting on, it uses `cf-ipcity`, `cf-region`, `cf-region-code`, `cf-postal-code`, `cf-iplatitude`, `cf-iplongitude` and `cf-timezone`. Those headers come from Cloudflare's "Add visitor location headers" managed transform and are only trusted when VCD's `resolve()` saw a Cloudflare hop. The radius is null in that case, because Cloudflare doesn't supply one.
 
-**Filters.** `honeill_visitor_city_detection_city`, `_region`, `_region_code`, `_postcode`, `_coordinates` (latitude, longitude, radius) and `_time_zone`, matching VCD's style where an earlier value wins.
+**Filters.** `honeill_city_city`, `_region`, `_region_code`, `_postcode`, `_coordinates` (latitude, longitude, radius) and `_time_zone`, matching VCD's style where an earlier value wins.
 
 **REST.** `GET honeill-visitor-city-detection/v1/location` returns VCD's three fields plus the city fields and `city_ready`, with WordPress's no-cache headers. It's public, because it only ever describes the requester. `city_ready` is true only when the City database is open or this request's location came from trusted Cloudflare headers; the front end keeps an answer for the visit only when it is true, so a visitor never gets a blank city that sticks.
 
@@ -87,25 +115,27 @@ Names use the site locale when MaxMind has it (MaxMind ships de, en, es, fr, ja,
 
 **Logging.** It uses the shared logger with its own table. It logs lookup failures, missing VCD, edition mismatches, Cloudflare header problems and REST errors.
 
-## Data and privacy
+## Names and upgrades
 
-- **Stored:** nothing about visitors. Locations are the site's own data. Logs never contain IP addresses (Debug stores a salted hash) or coordinates.
-- **Privacy text:** city-level processing, no storage, MaxMind attribution, Cloudflare headers when enabled.
-- **MaxMind EULA:**
-  - Coordinates are only ever shown with their radius and the note "approximate area".
-  - There's no map of visitors and no per-visitor history.
-  - VCD's 30-day destruction rule covers the City file.
+Every code name uses the `honeill_city_` prefix (`Honeill_City_` / `HONEILL_CITY_`, `honeill-city-`, `honeillCity`). Development builds stored options, the log table and cron events as `honeill_visitor_city_detection_…`; `honeill_city_upgrade()` in `includes/upgrade.php` (the routine shared by all five plugins) moves them once per site, and `uninstall.php` removes both.
+
+The routine checks before each step, so a second run, or two requests arriving together, changes nothing. `tests/upgrade.php` covers it.
+
+## Help
+
+The add-on has no screen of its own, so its help is added to the Help tab of VCD's settings screen through VCD's `honeill_vcd_help_sections` filter (`includes/help.php`). The City tab links there instead of carrying code samples.
 
 ## Testing
 
 - **VCD contract tests (CI):** default edition and file pattern unchanged; every public function, filter and REST field has the same shape as 1.5.1. Plus new tests for the edition validation, switch and fallback logic, streamed tar extraction from a gz file, and the disk check.
 - **Add-on `tests/run.php`:** record mapping (using a fixture of the record shapes MaxMind documents), locale fallback, nulls, Cloudflare header parsing and trust, haversine against known distances, the "near you" rule, and the Show for location rule matching.
 - **Staging:** a real WordPress install with the Country to City switch and back, a page cache plugin, and Cloudflare headers. Recorded on the release issue.
+- **`tests/upgrade.php`:** the one-time move of names saved by development builds, with its own WordPress stand-ins.
 
 ## Releases
 
 1. VCD 1.6.0–1.6.1: edition filter, streaming download, disk check, Public API docs, logger, contract tests, settings tabs for add-ons.
-2. City add-on 0.1.0: submitted to WordPress.org on 2026-12-11; production-readiness audit on 2026-12-14 before the first release.
+2. City add-on 0.1.0: on WordPress.org since December 2026, after a production-readiness audit on 2026-12-14 and the move to the shared naming, layout and help pattern (workspace ADR 0013) the same day.
 
 ## Open risks
 
