@@ -71,8 +71,8 @@
 		return;
 	}
 
-	var config = window.honeillVisitorCity || {};
-	var KEY = 'honeillVisitorCity';
+	var config = window.honeillCity || {};
+	var KEY = 'honeillCity';
 
 	function track( label ) {
 		if ( ! config.track || ! label ) {

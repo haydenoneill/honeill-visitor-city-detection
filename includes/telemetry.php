@@ -14,19 +14,19 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-final class Honeill_Visitor_City_Detection_Telemetry
+final class Honeill_City_Telemetry
 {
     const ENDPOINT = 'https://plugin-telemetry.haydenoneill.co.uk/api/v1/';
     const PRIVACY_URL = 'https://plugin-telemetry.haydenoneill.co.uk/privacy';
     const SLUG = 'honeill-visitor-city-detection';
-    const OPTION = 'honeill_visitor_city_detection_telemetry';        // '' = not asked yet, 'yes', 'no'
-    const OPTION_ID = 'honeill_visitor_city_detection_install_id';    // random UUID, created on opt-in
-    const COUNTS = 'honeill_visitor_city_detection_telemetry_counts'; // '' = not asked, 'yes', 'no': feature counts too
-    const CRON = 'honeill_visitor_city_detection_telemetry_send';
-    const ACTION = 'honeill_visitor_city_detection_telemetry';
-    const FORGET_PENDING = 'honeill_visitor_city_detection_telemetry_forget'; // an erase request still to confirm: array(id, tries)
-    const FORGET_CRON = 'honeill_visitor_city_detection_telemetry_forget';
-    const USER_LATER = 'honeill_visitor_city_detection_telemetry_later'; // user meta: when "dismiss" was clicked
+    const OPTION = 'honeill_city_telemetry';        // '' = not asked yet, 'yes', 'no'
+    const OPTION_ID = 'honeill_city_install_id';    // random UUID, created on opt-in
+    const COUNTS = 'honeill_city_telemetry_counts'; // '' = not asked, 'yes', 'no': feature counts too
+    const CRON = 'honeill_city_telemetry_send';
+    const ACTION = 'honeill_city_telemetry';
+    const FORGET_PENDING = 'honeill_city_telemetry_forget'; // an erase request still to confirm: array(id, tries)
+    const FORGET_CRON = 'honeill_city_telemetry_forget';
+    const USER_LATER = 'honeill_city_telemetry_later'; // user meta: when "dismiss" was clicked
     const LATER_PERIOD = 90 * DAY_IN_SECONDS;
     // Shared by every Honeill plugin: "No thanks" in one stops them all asking; dismissing hides them all for a while.
     const SUITE_DECLINED = 'honeill_plugins_telemetry_declined';
@@ -149,7 +149,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
             echo '<strong>' . esc_html__('Help improve Honeill Visitor City Detection?', 'honeill-visitor-city-detection') . '</strong> ';
             echo esc_html__('Allow it to send some site information to its author once a week: your site address (which can identify you or your business), WordPress, PHP and database versions, language, theme, web server type, memory limit, and how many users, posts, pages and media items the site has. No content, passwords or anything about your visitors is sent. You can turn this off at any time in the plugin settings, and your data is then deleted.', 'honeill-visitor-city-detection');
         }
-        echo ' <a href="' . esc_url(self::PRIVACY_URL) . '" target="_blank" rel="noopener">' . esc_html__('What is sent and why', 'honeill-visitor-city-detection') . '</a></p><p style="display:flex;flex-wrap:wrap;gap:8px">';
+        echo ' <a href="' . esc_url(self::PRIVACY_URL) . '" target="_blank" rel="noopener">' . esc_html__('What is sent and why', 'honeill-visitor-city-detection') . ' <span class="screen-reader-text">' . esc_html__('(opens in a new tab)', 'honeill-visitor-city-detection') . '</span></a></p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:0.5em 0">'; // a div, not a p: a form can't sit inside a p
         if ($question === 'counts') {
             self::button('counts', __('Share counts', 'honeill-visitor-city-detection'), 'button-primary');
             self::button('nocounts', __('Keep basic only', 'honeill-visitor-city-detection'), 'button-secondary');
@@ -157,7 +157,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
             self::button('yes', __('Allow', 'honeill-visitor-city-detection'), 'button-primary');
             self::button('no', __('No thanks', 'honeill-visitor-city-detection'), 'button-secondary');
         }
-        echo '</p></div>';
+        echo '</div></div>';
     }
 
     /**
@@ -169,7 +169,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
         if (!in_array($hook, self::$screens, true) || self::open_question() === '') {
             return;
         }
-        $handle = self::SLUG . '-telemetry';
+        $handle = 'honeill-city-telemetry';
         wp_register_script($handle, '', array(), self::$version, true);
         wp_enqueue_script($handle);
         wp_add_inline_script($handle, "document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.notice-dismiss'),n=b&&b.closest('[data-honeill-telemetry]');if(!n||!window.fetch){return;}var d=new FormData();d.append('action',n.getAttribute('data-action'));d.append('_wpnonce',n.getAttribute('data-nonce'));d.append('choice','later');fetch(n.getAttribute('data-url'),{method:'POST',body:d,credentials:'same-origin',headers:{Accept:'application/json'}});});");
@@ -186,7 +186,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
         } else {
             self::button('basic', __('Turn on', 'honeill-visitor-city-detection'), 'button-secondary');
         }
-        echo '<a href="' . esc_url(self::PRIVACY_URL) . '" target="_blank" rel="noopener">' . esc_html__('What is sent and why', 'honeill-visitor-city-detection') . '</a></div>';
+        echo '<a href="' . esc_url(self::PRIVACY_URL) . '" target="_blank" rel="noopener">' . esc_html__('What is sent and why', 'honeill-visitor-city-detection') . ' <span class="screen-reader-text">' . esc_html__('(opens in a new tab)', 'honeill-visitor-city-detection') . '</span></a></div>';
         if ($on && self::has_counts()) {
             $counts = self::shares_counts();
             /* translators: %s: what the feature counts are. */
@@ -275,25 +275,25 @@ final class Honeill_Visitor_City_Detection_Telemetry
         $server = preg_match('/^[A-Za-z][A-Za-z0-9._-]*/', $server, $m) ? $m[0] : '';
 
         return array(
-            'install_id'      => (string) get_option(self::OPTION_ID, ''),
-            'plugin'          => self::SLUG,
-            'plugin_version'  => self::$version,
-            'site_url'        => home_url('/'),
-            'wp_version'      => get_bloginfo('version'),
-            'php_version'     => PHP_VERSION,
-            'mysql_version'   => method_exists($wpdb, 'db_server_info') ? (string) $wpdb->db_server_info() : '',
-            'locale'          => get_locale(),
-            'multisite'       => is_multisite(),
-            'users'           => (int) $users,
-            'posts'           => isset($posts->publish) ? (int) $posts->publish : 0,
-            'pages'           => isset($pages->publish) ? (int) $pages->publish : 0,
-            'media'           => isset($media->inherit) ? (int) $media->inherit : 0,
+            'install_id' => (string) get_option(self::OPTION_ID, ''),
+            'plugin' => self::SLUG,
+            'plugin_version' => self::$version,
+            'site_url' => home_url('/'),
+            'wp_version' => get_bloginfo('version'),
+            'php_version' => PHP_VERSION,
+            'mysql_version' => method_exists($wpdb, 'db_server_info') ? (string) $wpdb->db_server_info() : '',
+            'locale' => get_locale(),
+            'multisite' => is_multisite(),
+            'users' => (int) $users,
+            'posts' => isset($posts->publish) ? (int) $posts->publish : 0,
+            'pages' => isset($pages->publish) ? (int) $pages->publish : 0,
+            'media' => isset($media->inherit) ? (int) $media->inherit : 0,
             'server_software' => substr($server, 0, 64),
-            'theme'           => (string) wp_get_theme()->get('Name'),
-            'memory_limit'    => (string) ini_get('memory_limit'), // PHP's own limit (WP_MEMORY_LIMIT is always defined, so it said nothing)
+            'theme' => (string) wp_get_theme()->get('Name'),
+            'memory_limit' => (string) ini_get('memory_limit'), // PHP's own limit (WP_MEMORY_LIMIT is always defined, so it said nothing)
             // Only with the separate yes. The plugin adds its counts through this filter; the server keeps
             // only the counts it lists for this plugin and drops anything else.
-            'metrics'         => self::shares_counts() ? (array) apply_filters('honeill_visitor_city_detection_telemetry_metrics', array()) : null,
+            'metrics' => self::shares_counts() ? (array) apply_filters('honeill_city_telemetry_metrics', array()) : null,
         );
     }
 
@@ -306,7 +306,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
         wp_safe_remote_post(self::ENDPOINT . 'report', array(
             'timeout' => 10,
             'headers' => array('Content-Type' => 'application/json'),
-            'body'    => wp_json_encode(self::payload()),
+            'body' => wp_json_encode(self::payload()),
         ));
     }
 
@@ -349,7 +349,7 @@ final class Honeill_Visitor_City_Detection_Telemetry
         $response = wp_safe_remote_post(self::ENDPOINT . 'forget', array(
             'timeout' => 5,
             'headers' => array('Content-Type' => 'application/json'),
-            'body'    => wp_json_encode(array('install_id' => $id, 'plugin' => self::SLUG)),
+            'body' => wp_json_encode(array('install_id' => $id, 'plugin' => self::SLUG)),
         ));
         $code = (int) wp_remote_retrieve_response_code($response);
         return !is_wp_error($response) && $code >= 200 && $code < 300;
