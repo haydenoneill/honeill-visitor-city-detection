@@ -118,6 +118,20 @@ function honeill_visitor_city_detection_from_cloudflare($server) {
 }
 
 /**
+ * Cloudflare's location for this request: only when the setting is on, Visitor Country Detection
+ * saw a real Cloudflare hop (so the headers can't be spoofed) and the headers are there.
+ *
+ * @return array<string,mixed>|null
+ */
+function honeill_visitor_city_detection_from_cloudflare_now() {
+    if (get_option('honeill_visitor_city_detection_cloudflare') !== '1' || !function_exists('honeill_visitor_country_detection_resolve')) {
+        return null;
+    }
+    $resolved = honeill_visitor_country_detection_resolve();
+    return !empty($resolved['cloudflare']) ? honeill_visitor_city_detection_from_cloudflare($_SERVER) : null;
+}
+
+/**
  * Look any IP address up in the City database. Never cached; suits the settings screen and WP-CLI.
  *
  * @return array<string,mixed>
@@ -152,15 +166,10 @@ function honeill_visitor_city_detection_visitor() {
         return $visitor;
     }
 
-    if (get_option('honeill_visitor_city_detection_cloudflare') === '1') {
-        $resolved = honeill_visitor_country_detection_resolve();
-        if (!empty($resolved['cloudflare'])) {
-            $from_cf = honeill_visitor_city_detection_from_cloudflare($_SERVER);
-            if ($from_cf !== null) {
-                $visitor = $from_cf;
-                return $visitor;
-            }
-        }
+    $from_cf = honeill_visitor_city_detection_from_cloudflare_now();
+    if ($from_cf !== null) {
+        $visitor = $from_cf;
+        return $visitor;
     }
 
     $ip = honeill_visitor_country_detection_client_ip();

@@ -14,7 +14,7 @@ City, region, postcode and approximate area for Honeill Visitor Country Detectio
 
 An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/honeill-visitor-country-detection/). When it's active, Visitor Country Detection downloads MaxMind's free GeoLite2 **City** database instead of the Country one, using the same licence key, and this plugin adds:
 
-* **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities. For example, a Scottish offer only for Scotland, or a UK delivery message hidden from everyone else.
+* **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities. For example, a Scottish offer only for Scotland, or a UK delivery message hidden from everyone else. Countries use two-letter codes (GB or UK for the United Kingdom).
 * **Nearest location block:** add your branches, stores or offices on the **Locations** tab (Settings → Honeill Visitor Country Detection), and visitors see the list with the closest first.
 * **For developers:** filters for city, region, region code, postcode, time zone and approximate coordinates, a REST endpoint, and `wp honeill-city` WP-CLI commands.
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
@@ -58,6 +58,10 @@ City and region are usually right, but a location is an area, never an address: 
 = Does it work with page caching? =
 
 Yes. The blocks choose what to show in the visitor's browser, so every visitor sees the right content even when the page is cached.
+
+= Why doesn't a location show in the Nearest location block? =
+
+It needs a latitude and longitude, and it must be published. The Locations list shows "Missing: not shown to visitors" next to any location without coordinates.
 
 = Is the content in a hidden block secret? =
 
