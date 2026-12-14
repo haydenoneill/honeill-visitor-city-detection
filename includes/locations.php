@@ -72,6 +72,33 @@ function honeill_visitor_city_detection_locations_nav($views) {
     return $views;
 }
 
+/** Address and coordinates in the list, so a location the block can't use (no coordinates) stands out. */
+add_filter('manage_honeill_city_loc_posts_columns', 'honeill_visitor_city_detection_location_columns');
+function honeill_visitor_city_detection_location_columns($columns) {
+    $out = array();
+    foreach ($columns as $key => $label) {
+        $out[$key] = $label;
+        if ($key === 'title') {
+            $out['honeill_city_address'] = __('Address', 'honeill-visitor-city-detection');
+            $out['honeill_city_coordinates'] = __('Coordinates', 'honeill-visitor-city-detection');
+        }
+    }
+    return $out;
+}
+
+add_action('manage_honeill_city_loc_posts_custom_column', 'honeill_visitor_city_detection_location_column', 10, 2);
+function honeill_visitor_city_detection_location_column($column, $post_id) {
+    if ($column === 'honeill_city_address') {
+        echo nl2br(esc_html((string) get_post_meta($post_id, '_honeill_city_address', true)));
+    } elseif ($column === 'honeill_city_coordinates') {
+        $lat = get_post_meta($post_id, '_honeill_city_latitude', true);
+        $lng = get_post_meta($post_id, '_honeill_city_longitude', true);
+        echo is_numeric($lat) && is_numeric($lng)
+            ? esc_html(sprintf('%.4f, %.4f', (float) $lat, (float) $lng))
+            : '<strong>' . esc_html__('Missing: not shown to visitors', 'honeill-visitor-city-detection') . '</strong>';
+    }
+}
+
 add_action('add_meta_boxes_honeill_city_loc', 'honeill_visitor_city_detection_location_box');
 function honeill_visitor_city_detection_location_box() {
     add_meta_box('honeill_city_loc_details', __('Where it is', 'honeill-visitor-city-detection'), 'honeill_visitor_city_detection_location_fields', 'honeill_city_loc', 'normal', 'high');
@@ -90,7 +117,7 @@ function honeill_visitor_city_detection_location_fields($post) {
     echo '<p class="description">' . wp_kses_post(sprintf(
         /* translators: %s: link to OpenStreetMap. */
         __('To find them, search for the address on %s, right-click the spot and choose "Show address"; the coordinates are the two numbers shown.', 'honeill-visitor-city-detection'),
-        '<a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>'
+        '<a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap<span class="screen-reader-text"> ' . esc_html__('(opens in a new tab)', 'honeill-visitor-city-detection') . '</span></a>'
     )) . '</p></td></tr></table>';
 }
 

@@ -1,0 +1,4 @@
+.honeill-city-show[hidden],.honeill-city-nearest li[hidden]{display:none!important}
+.honeill-city-nearest__badge,.honeill-city-nearest__name,.honeill-city-nearest__address{display:block}
+.honeill-city-nearest__badge{font-size:.875em;font-weight:600}
+.honeill-city-nearest li+li{margin-top:1em}

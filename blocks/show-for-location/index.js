@@ -39,7 +39,7 @@
 						} ),
 						el( components.TextControl, {
 							label: __( 'Countries', 'honeill-visitor-city-detection' ),
-							help: __( 'Two-letter codes, comma separated, e.g. GB, IE', 'honeill-visitor-city-detection' ),
+							help: __( 'Two-letter codes, comma separated, e.g. GB, IE (UK works too)', 'honeill-visitor-city-detection' ),
 							value: a.countries,
 							onChange: set( 'countries' ),
 							__nextHasNoMarginBottom: true,

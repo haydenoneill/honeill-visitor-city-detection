@@ -16,6 +16,5 @@
     "label": { "type": "string", "default": "" }
   },
   "supports": { "html": false, "align": ["wide", "full"] },
-  "editorScript": "file:./index.js",
-  "viewScript": "honeill-visitor-city-detection-view"
+  "editorScript": "file:./index.js"
 }

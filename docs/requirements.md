@@ -1,8 +1,8 @@
 # Honeill Visitor City Detection: requirements
 
-- **Stage:** Requirements (approved 2026-12-11) · **Last updated:** 2026-12-11
+- **Stage:** Released (0.1.0) · **Requirements approved:** 2026-12-11 · **Last updated:** 2026-12-14
 - **Decision:** [workspace ADR 0012](https://github.com/haydenoneill/personal-workspace/blob/main/docs/decisions/0012-plugin-suite-expansion-and-standard.md) · **Standard:** [WordPress plugin standard](https://github.com/haydenoneill/personal-workspace/blob/main/docs/wordpress-plugin-standard.md)
-- **Slug:** `honeill-visitor-city-detection` (provisional until WordPress.org review)
+- **Slug:** `honeill-visitor-city-detection` · [WordPress.org](https://wordpress.org/plugins/honeill-visitor-city-detection/)
 
 ## Problem
 
@@ -31,7 +31,7 @@ Visitor Country Detection (VCD) tells a site which country a visitor is in. Site
 
 | ID | Requirement | Acceptance criteria | Priority |
 |---|---|---|---|
-| D1 | VCD adds an `honeill_visitor_country_detection_edition` filter | Given VCD without the add-on, when it downloads, then it fetches `GeoLite2-Country` exactly as 1.5.1 does (contract test) | Must |
+| D1 | VCD (1.6.1+) adds an `honeill_visitor_country_detection_edition` filter | Given VCD without the add-on, when it downloads, then it fetches `GeoLite2-Country` exactly as 1.5.1 does (contract test) | Must |
 | D2 | The add-on switches VCD to `GeoLite2-City` | Given both plugins active and a valid key, when the add-on is enabled, then VCD downloads the City database and all VCD functions, filters and REST fields return the same values as before | Must |
 | D3 | Safe fallback | Given a failed City download, then VCD keeps the existing database and logs a warning; country detection never stops | Must |
 | D4 | Clean removal | Given the add-on is deactivated, then VCD returns to the Country database at its next update and deletes the City file (MaxMind EULA) | Must |
@@ -46,7 +46,7 @@ Visitor Country Detection (VCD) tells a site which country a visitor is in. Site
 | F3 | Filters | `honeill_visitor_city_detection_city`, `_region`, `_postcode`, `_time_zone`, `_coordinates` filters, mirroring VCD's style | Must |
 | F4 | REST | The add-on registers its own route, `GET /wp-json/honeill-visitor-city-detection/v1/location`, returning VCD's country fields plus the city fields; uncached (`Cache-Control: no-store`). VCD's route is unchanged | Must |
 | F5 | Show for location block and shortcode | Given an editor picks countries, regions or cities to show or hide for, when a page is served from a page cache, then the right content still appears for each visitor (rendered via REST) and a fallback shows while it loads or if JS is off | Must |
-| F6 | Nearest location | Given locations (name, address, coordinates, opening hours) stored as a private custom post type with WordPress's own list and edit screens, then the block shows the nearest one, measured from the visitor's accuracy circle; "nearest" is not claimed when the radius is larger than the distance between options | Should |
+| F6 | Nearest location | Given locations (name, address, link, coordinates; opening hours come with F7) stored as a private custom post type with WordPress's own list and edit screens, then the block shows the nearest one, measured from the visitor's accuracy circle; "nearest" is not claimed when the radius is larger than the distance between options | Should |
 | F7 | Local time (0.2.0) | A greeting or local time uses the visitor's browser time zone (more accurate than IP data, and needs no lookup); each location shows "open now" from its opening hours in the site's time zone | Should |
 | F8 | Form pre-fill (0.2.0) | Populate country and region fields in Fluent Forms (and Gravity Forms if present) as editable defaults, never hidden | Could |
 | F9 | Cloudflare | When Cloudflare city headers are present and enabled, use them in place of the database, as VCD does for country | Should |
@@ -59,7 +59,7 @@ Visitor Country Detection (VCD) tells a site which country a visitor is in. Site
 - **Standard:** meets every item in the WordPress plugin standard checklist.
 - **Privacy (UK GDPR and MaxMind EULA):** nothing is stored about visitors; caching uses VCD's salted key. Coordinates are never shown without the accuracy radius and a note that they describe an area. No feature plots or lists individual visitors. Privacy policy text explains city-level processing.
 - **Performance:** a lookup adds under 5 ms on a warm cache; the City database download checks free disk space first and shows its size in settings.
-- **Accessibility:** WCAG 2.2 AA; location-dependent content changes are announced politely and never move focus.
+- **Accessibility:** WCAG 2.2 AA. Location-dependent changes never move focus; the Nearest location block announces how it sorted the list through a polite status message. Show for location content is revealed in place, without an announcement, as it's part of the page rather than a status update.
 - **Compatibility:** WordPress 6.5+ (for `Requires Plugins`), PHP 7.4+ to match VCD, multisite.
 - **Reliability:** VCD's behaviour without the add-on is protected by contract tests in VCD's own CI.
 

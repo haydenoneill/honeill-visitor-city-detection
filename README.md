@@ -35,7 +35,7 @@ Never renamed or removed in a minor release; `tests/run.php` fails if one change
 | Event | `dataLayer`: `{ event: 'vcd_location_variant_shown', variant: '<label>' }` | When a labelled show block is revealed; off by default, and waits for statistics consent when a WP Consent API plugin is active |
 | WP-CLI | `wp honeill-city lookup <ip> \| status \| log [clear]` | |
 
-Matching rules: every field a rule sets must match (country **and** region **and** city), comparisons ignore case, and regions match by name or ISO code.
+Matching rules: every field a rule sets must match (country **and** region **and** city), comparisons ignore case, regions match by name or ISO code, and `UK` is read as `GB` (the code MaxMind gives UK visitors).
 
 ## Privacy and MaxMind's terms
 
@@ -50,11 +50,12 @@ Off by default, and nothing is sent until an administrator says yes. Then, once 
 ```
 honeill-visitor-city-detection.php   bootstrap, edition switch, REST, privacy, Site Health, City tab, WP-CLI
 includes/lookup.php                  MaxMind record and Cloudflare header mapping, filters
-includes/locations.php               Locations post type
+includes/locations.php               Locations post type, list columns, Locations tab
 includes/blocks.php                  blocks, shortcode, view script registration
 includes/logger.php, telemetry.php   shared Honeill files
 blocks/*/                            block.json and editor scripts (plain JS, no build step)
 assets/view.js                       front-end matching and nearest-location sorting
+assets/blocks.css                    minimal front-end layout, loaded only with the blocks or shortcode
 uninstall.php                        removes settings, log table and Locations
 tests/run.php, tests/view.test.js    logic and contract checks (not shipped)
 ```
