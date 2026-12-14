@@ -28,7 +28,7 @@
 				el(
 					components.Placeholder,
 					{ icon: 'location-alt', label: __( 'Nearest location', 'honeill-visitor-city-detection' ) },
-					__( 'Visitors see your Locations with the nearest first. Add or edit them under Locations in the admin menu.', 'honeill-visitor-city-detection' )
+					__( 'Visitors see your Locations with the nearest first. Add or edit them on the Locations tab under Settings → Honeill Visitor Country Detection.', 'honeill-visitor-city-detection' )
 				)
 			);
 		},

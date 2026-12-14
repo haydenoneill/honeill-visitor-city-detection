@@ -128,7 +128,7 @@ function honeill_visitor_city_detection_rest_location() {
             'in_eu'     => (bool) apply_filters('honeill_visitor_country_detection_in_eu', false),
         ),
         honeill_visitor_city_detection_visitor(),
-        array('city_ready' => honeill_visitor_city_detection_db_ready() || get_option('honeill_visitor_city_detection_cloudflare') === '1')
+        array('city_ready' => honeill_visitor_city_detection_db_ready() || honeill_visitor_city_detection_from_cloudflare_now() !== null)
     ));
     // phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
     foreach (wp_get_nocache_headers() as $name => $value) {
@@ -216,8 +216,8 @@ function honeill_visitor_city_detection_handle_save() {
     if (!current_user_can('manage_options')) {
         wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
     }
-    check_admin_referer('honeill_visitor_city_detection_save');
-    update_option('honeill_visitor_city_detection_cloudflare', empty($_POST['cloudflare']) ? '0' : '1', false);
+    check_admin_referer('honeill_visitor_city_detection_save', '_honeill_visitor_city_detection_save_nonce');
+    update_option('honeill_visitor_city_detection_cloudflare', empty($_POST['cloudflare']) ? '0' : '1', true);
     update_option('honeill_visitor_city_detection_track', empty($_POST['track']) ? '0' : '1');
     honeill_visitor_city_detection_set_notice('success', __('Settings saved.', 'honeill-visitor-city-detection'));
     wp_safe_redirect(honeill_visitor_city_detection_settings_url());
@@ -229,7 +229,7 @@ function honeill_visitor_city_detection_handle_lookup() {
     if (!current_user_can('manage_options')) {
         wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
     }
-    check_admin_referer('honeill_visitor_city_detection_lookup');
+    check_admin_referer('honeill_visitor_city_detection_lookup', '_honeill_visitor_city_detection_lookup_nonce');
     $ip = isset($_POST['ip']) ? trim(sanitize_text_field(wp_unslash($_POST['ip']))) : '';
     if (!filter_var($ip, FILTER_VALIDATE_IP)) {
         honeill_visitor_city_detection_set_notice('error', __('That isn\'t a valid IPv4 or IPv6 address.', 'honeill-visitor-city-detection'));
@@ -261,7 +261,7 @@ function honeill_visitor_city_detection_handle_log() {
 
 /** One table row. */
 function honeill_visitor_city_detection_row($label, $value) {
-    echo '<tr><th scope="row" style="width:200px">' . esc_html($label) . '</th><td>' . esc_html($value) . '</td></tr>';
+    echo '<tr><th scope="row">' . esc_html($label) . '</th><td>' . esc_html($value) . '</td></tr>';
 }
 
 /** Rows describing one lookup result; coordinates always carry their accuracy radius (MaxMind's terms). */
@@ -273,14 +273,24 @@ function honeill_visitor_city_detection_result_rows($found) {
     if ($found['latitude'] !== null) {
         $area = $found['radius_km'] !== null
             /* translators: 1: latitude, 2: longitude, 3: radius in kilometres. */
-            ? sprintf(__('Somewhere within %3$d km of %1$s, %2$s', 'honeill-visitor-city-detection'), number_format_i18n($found['latitude'], 4), number_format_i18n($found['longitude'], 4), $found['radius_km'])
+            ? sprintf(__('Somewhere within %3$d km of %1$s, %2$s', 'honeill-visitor-city-detection'), sprintf('%.4f', $found['latitude']), sprintf('%.4f', $found['longitude']), $found['radius_km'])
             /* translators: 1: latitude, 2: longitude. */
-            : sprintf(__('Around %1$s, %2$s (approximate area)', 'honeill-visitor-city-detection'), number_format_i18n($found['latitude'], 4), number_format_i18n($found['longitude'], 4));
+            : sprintf(__('Around %1$s, %2$s (approximate area)', 'honeill-visitor-city-detection'), sprintf('%.4f', $found['latitude']), sprintf('%.4f', $found['longitude']));
         honeill_visitor_city_detection_row(__('Area', 'honeill-visitor-city-detection'), $area);
     } else {
         honeill_visitor_city_detection_row(__('Area', 'honeill-visitor-city-detection'), $dash);
     }
     honeill_visitor_city_detection_row(__('Time zone', 'honeill-visitor-city-detection'), $found['time_zone'] ?? $dash);
+}
+
+add_action('admin_enqueue_scripts', 'honeill_visitor_city_detection_admin_styles');
+function honeill_visitor_city_detection_admin_styles($hook) {
+    if ($hook !== 'settings_page_honeill-visitor-country-detection') {
+        return;
+    }
+    wp_register_style('honeill-visitor-city-detection-admin', false, array(), HONEILL_VISITOR_CITY_DETECTION_VERSION);
+    wp_enqueue_style('honeill-visitor-city-detection-admin');
+    wp_add_inline_style('honeill-visitor-city-detection-admin', '.honeill-vcity-code{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 16px;margin:8px 0 20px;max-width:960px;overflow-x:auto;line-height:1.6}.honeill-vcity-code:focus{outline:2px solid #2271b1;outline-offset:2px}.honeill-vcity-code code{display:block;background:none;padding:0;margin:0;font-size:13px;white-space:pre}.honeill-vcity-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}.honeill-vcity-section{margin-top:28px}.honeill-vcity-result th{width:12em}');
 }
 
 function honeill_visitor_city_detection_settings_page() {
@@ -313,27 +323,25 @@ function honeill_visitor_city_detection_settings_page() {
         )) . '</p></div>';
     }
 
-    echo '<style>.honeill-vcity-code{background:#fff;border:1px solid #dcdcde;border-radius:4px;padding:12px 16px;margin:8px 0 20px;max-width:960px;overflow-x:auto;line-height:1.6}.honeill-vcity-code code{display:block;background:none;padding:0;margin:0;font-size:13px;white-space:pre}.honeill-vcity-inline{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 16px}.honeill-vcity-section{margin-top:28px}</style>';
-
     // What it sees for you.
     $visitor = honeill_visitor_city_detection_visitor();
     echo '<h2>' . esc_html__('Check it works', 'honeill-visitor-city-detection') . '</h2>';
-    echo '<table class="widefat striped" style="max-width:720px"><caption class="screen-reader-text">' . esc_html__('Your detected location', 'honeill-visitor-city-detection') . '</caption><tbody>';
+    echo '<table class="widefat striped honeill-vcity-result" style="max-width:720px"><caption class="screen-reader-text">' . esc_html__('Your detected location', 'honeill-visitor-city-detection') . '</caption><tbody>';
     honeill_visitor_city_detection_result_rows($visitor);
     echo '</tbody></table>';
 
     $found = get_transient('honeill_visitor_city_detection_lookup_' . $user);
     delete_transient('honeill_visitor_city_detection_lookup_' . $user);
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" class="honeill-vcity-inline">';
-    wp_nonce_field('honeill_visitor_city_detection_lookup');
+    wp_nonce_field('honeill_visitor_city_detection_lookup', '_honeill_visitor_city_detection_lookup_nonce');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_lookup">';
     echo '<label for="honeill-vcity-ip">' . esc_html__('Look up any IP address', 'honeill-visitor-city-detection') . '</label>';
     echo '<input id="honeill-vcity-ip" name="ip" type="text" class="regular-text" autocomplete="off" placeholder="81.2.69.160" value="' . esc_attr(is_array($found) ? $found['ip'] : '') . '">';
-    submit_button(__('Look up', 'honeill-visitor-city-detection'), 'secondary', 'submit', false);
+    submit_button(__('Look up', 'honeill-visitor-city-detection'), 'secondary', 'submit', false, array('id' => 'honeill-vcity-lookup'));
     echo '</form>';
     if (is_array($found)) {
         // The result of the lookup just made: focused so keyboard and screen-reader users land on it.
-        echo '<table id="honeill-vcity-lookup-result" tabindex="-1" class="widefat striped" style="max-width:720px"><caption>' . esc_html($found['ip']) . '</caption><tbody>';
+        echo '<table id="honeill-vcity-lookup-result" tabindex="-1" class="widefat striped honeill-vcity-result" style="max-width:720px"><caption>' . esc_html($found['ip']) . '</caption><tbody>';
         honeill_visitor_city_detection_result_rows($found);
         echo '</tbody></table>';
         wp_print_inline_script_tag("document.getElementById('honeill-vcity-lookup-result').focus();");
@@ -342,27 +350,27 @@ function honeill_visitor_city_detection_settings_page() {
     // Settings.
     echo '<h2 class="honeill-vcity-section">' . esc_html__('City options', 'honeill-visitor-city-detection') . '</h2>';
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    wp_nonce_field('honeill_visitor_city_detection_save');
+    wp_nonce_field('honeill_visitor_city_detection_save', '_honeill_visitor_city_detection_save_nonce');
     echo '<input type="hidden" name="action" value="honeill_visitor_city_detection_save">';
     echo '<table class="form-table" role="presentation">';
-    echo '<tr><th scope="row">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="cloudflare" value="1"' . checked(get_option('honeill_visitor_city_detection_cloudflare'), '1', false) . '> ' . esc_html__('Use Cloudflare\'s visitor location headers when requests come through Cloudflare', 'honeill-visitor-city-detection') . '</label></fieldset>';
-    echo '<p class="description">' . esc_html__('Turn on the "Add visitor location headers" managed transform in Cloudflare first. Cloudflare doesn\'t say how accurate a location is, so the Nearest location block is more cautious with it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
-    echo '<tr><th scope="row">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="track" value="1"' . checked(get_option('honeill_visitor_city_detection_track', '0'), '1', false) . '> ' . esc_html__('Send a vcd_location_variant_shown event to the data layer when a labelled Show for location block is shown', 'honeill-visitor-city-detection') . '</label></fieldset>';
-    echo '<p class="description">' . esc_html__('Off by default. Only the label you gave the block is sent, never the visitor\'s location. With a consent plugin that supports the WP Consent API, it is only sent with consent to statistics; without one, check your cookie banner covers it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Cloudflare', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="cloudflare" value="1" aria-describedby="honeill-vcity-cloudflare-help"' . checked(get_option('honeill_visitor_city_detection_cloudflare'), '1', false) . '> ' . esc_html__('Use Cloudflare\'s visitor location headers when requests come through Cloudflare', 'honeill-visitor-city-detection') . '</label></fieldset>';
+    echo '<p class="description" id="honeill-vcity-cloudflare-help">' . esc_html__('Turn on the "Add visitor location headers" managed transform in Cloudflare first. Cloudflare doesn\'t say how accurate a location is, so the Nearest location block is more cautious with it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
+    echo '<tr><th scope="row">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</th><td><fieldset><legend class="screen-reader-text">' . esc_html__('Analytics', 'honeill-visitor-city-detection') . '</legend><label><input type="checkbox" name="track" value="1" aria-describedby="honeill-vcity-track-help"' . checked(get_option('honeill_visitor_city_detection_track', '0'), '1', false) . '> ' . esc_html__('Send a vcd_location_variant_shown event to the data layer when a labelled Show for location block is shown', 'honeill-visitor-city-detection') . '</label></fieldset>';
+    echo '<p class="description" id="honeill-vcity-track-help">' . esc_html__('Off by default. Only the label you gave the block is sent, never the visitor\'s location. With a consent plugin that supports the WP Consent API, it is only sent with consent to statistics; without one, check your cookie banner covers it.', 'honeill-visitor-city-detection') . '</p></td></tr>';
     echo '</table>';
-    submit_button(__('Save settings', 'honeill-visitor-city-detection'));
+    submit_button(__('Save settings', 'honeill-visitor-city-detection'), 'primary', 'submit', true, array('id' => 'honeill-vcity-save'));
     echo '</form>';
 
     // How to use it.
     echo '<h2 class="honeill-vcity-section">' . esc_html__('Use it', 'honeill-visitor-city-detection') . '</h2>';
     echo '<p>' . esc_html__('In the block editor, add a Show for location block and put content inside it, or a Nearest location block to list your Locations (on the Locations tab) nearest first. Both work with page caching. In classic content use the shortcode:', 'honeill-visitor-city-detection') . '</p>';
-    echo '<pre class="honeill-vcity-code"><code>' . esc_html('[honeill_location countries="GB" regions="SCT"]Scottish offer[/honeill_location]') . '</code></pre>';
+    echo '<pre class="honeill-vcity-code" tabindex="0"><code>' . esc_html('[honeill_location countries="GB" regions="SCT"]Scottish offer[/honeill_location]') . '</code></pre>';
     echo '<p>' . esc_html__('In PHP, where the page isn\'t cached:', 'honeill-visitor-city-detection') . '</p>';
-    echo '<pre class="honeill-vcity-code"><code>'
+    echo '<pre class="honeill-vcity-code" tabindex="0"><code>'
         . esc_html("// e.g. 'Newcastle upon Tyne', 'ENG' and 'Europe/London'\n\$city = apply_filters( 'honeill_visitor_city_detection_city', '' );\n\$region = apply_filters( 'honeill_visitor_city_detection_region_code', '' );\n\$zone = apply_filters( 'honeill_visitor_city_detection_time_zone', '' );")
         . '</code></pre>';
     echo '<p>' . esc_html__('Or over the REST API (handy for front-end JavaScript), or from the command line (WP-CLI):', 'honeill-visitor-city-detection') . '</p>';
-    echo '<pre class="honeill-vcity-code"><code>' . esc_html('GET ' . rest_url('honeill-visitor-city-detection/v1/location') . "\n\nwp honeill-city status\nwp honeill-city lookup 81.2.69.160\nwp honeill-city log") . '</code></pre>';
+    echo '<pre class="honeill-vcity-code" tabindex="0"><code>' . esc_html('GET ' . rest_url('honeill-visitor-city-detection/v1/location') . "\n\nwp honeill-city status\nwp honeill-city lookup 81.2.69.160\nwp honeill-city log") . '</code></pre>';
 
     echo '<p><a class="button" href="' . esc_url($locations) . '">' . esc_html__('Manage locations', 'honeill-visitor-city-detection') . '</a></p>';
 

@@ -12,6 +12,5 @@
     "count": { "type": "number", "default": 0 }
   },
   "supports": { "html": false },
-  "editorScript": "file:./index.js",
-  "viewScript": "honeill-visitor-city-detection-view"
+  "editorScript": "file:./index.js"
 }

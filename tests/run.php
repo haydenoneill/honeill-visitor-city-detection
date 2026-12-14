@@ -27,6 +27,7 @@ function wp_unslash($s) { return $s; }
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
 function get_locale() { return $GLOBALS['locale'] ?? 'en_GB'; }
 function wp_enqueue_script($h) { $GLOBALS['enqueued'][] = $h; }
+function wp_enqueue_style($h) { $GLOBALS['styles'][] = $h; }
 function shortcode_atts($defaults, $atts) { return array_merge($defaults, array_intersect_key((array) $atts, $defaults)); }
 function do_shortcode($s) { return $s; }
 function register_rest_route($ns, $route, $args) { $GLOBALS['routes'][] = $ns . $route; }
@@ -42,7 +43,7 @@ function honeill_visitor_country_detection_db_path() { return $GLOBALS['db_path'
 function honeill_visitor_country_detection_reader() { return false; }
 function honeill_visitor_country_detection_check_edition() {}
 function honeill_visitor_country_detection_client_ip() { return $GLOBALS['client_ip'] ?? ''; }
-function honeill_visitor_country_detection_resolve() { return array('ip' => '', 'cloudflare' => false); }
+function honeill_visitor_country_detection_resolve() { return array('ip' => '', 'cloudflare' => !empty($GLOBALS['cloudflare_hop'])); }
 
 require dirname(__DIR__) . '/honeill-visitor-city-detection.php';
 honeill_visitor_city_detection_boot();
@@ -100,6 +101,10 @@ check('the view script is enqueued only when needed', $GLOBALS['enqueued'] ?? ar
 $hide = honeill_visitor_city_detection_show_markup(array('mode' => 'hide', 'cities' => 'Leeds'), 'x');
 check('"hide" content starts visible (the fallback without JavaScript)', strpos($hide, 'hidden') === false && strpos($hide, 'data-mode="hide"') !== false, true);
 check('attribute values are escaped', strpos(honeill_visitor_city_detection_show_markup(array('cities' => 'a"onmouseover=alert(1)'), 'x'), 'a"onmouseover') === false, true);
+check('the block styles come with the markup', array_unique($GLOBALS['styles'] ?? array()), array('honeill-visitor-city-detection'));
+check('"UK" is read as GB, the code MaxMind gives UK visitors', strpos(honeill_visitor_city_detection_show_markup(array('countries' => 'uk, IE, Ukraine'), 'x'), 'data-countries="GB, IE, Ukraine"') !== false, true);
+$long = honeill_visitor_city_detection_clean_list(str_repeat('é', 120));
+check('long names are cut by character and stay valid UTF-8', array(mb_strlen($long), mb_check_encoding($long, 'UTF-8')), array(80, true));
 check('the shortcode uses the same markup', honeill_visitor_city_detection_shortcode(array('regions' => 'SCT'), 'Scottish offer'), honeill_visitor_city_detection_show_markup(array('regions' => 'SCT'), 'Scottish offer'));
 
 // --- Caching: "unknown" because no database is installed must not be cached. ------------------------
@@ -108,6 +113,21 @@ $GLOBALS['cache_sets'] = 0;
 check('with no database, the visitor is unknown', honeill_visitor_city_detection_visitor(), honeill_visitor_city_detection_empty());
 check('and that unknown result is not cached', $GLOBALS['cache_sets'], 0);
 $GLOBALS['client_ip'] = '';
+
+// --- Cloudflare is only trusted when the setting is on and the request really came through it. -------
+$_SERVER['HTTP_CF_IPCITY'] = 'Glasgow';
+check('Cloudflare headers are ignored with the setting off', honeill_visitor_city_detection_from_cloudflare_now(), null);
+$GLOBALS['options']['honeill_visitor_city_detection_cloudflare'] = '1';
+check('and ignored without a real Cloudflare hop (so city_ready isn\'t claimed)', honeill_visitor_city_detection_from_cloudflare_now(), null);
+$GLOBALS['cloudflare_hop'] = true;
+check('and used with both', honeill_visitor_city_detection_from_cloudflare_now()['city'] ?? null, 'Glasgow');
+unset($_SERVER['HTTP_CF_IPCITY'], $GLOBALS['options']['honeill_visitor_city_detection_cloudflare'], $GLOBALS['cloudflare_hop']);
+
+// --- Block editor scripts change version when the file changes, so editors never get a stale copy. ----
+foreach (array('show-for-location', 'nearest-location') as $block) {
+    $asset = require dirname(__DIR__) . "/blocks/{$block}/index.asset.php";
+    check("{$block} editor script version follows the file", $asset['version'], (string) filemtime(dirname(__DIR__) . "/blocks/{$block}/index.js"));
+}
 
 // --- Public API contract: never rename or remove in a minor release. ----------------------------------
 foreach (array('ready', 'edition', 'lookup', 'visitor', 'from_record', 'from_cloudflare', 'empty', 'locations') as $fn) {
