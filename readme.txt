@@ -99,6 +99,13 @@ Optionally. In Cloudflare, turn on the "Add visitor location headers" managed tr
 
 On the Help tab under Settings → Honeill Visitor Country Detection, which covers this add-on too: getting started, every setting explained, and fixes for common problems. If you're still stuck, ask on the plugin's support forum on WordPress.org.
 
+== Screenshots ==
+
+1. The City tab: whether the City database is installed, the location the plugin works out, and a look-up for any IP address.
+2. The Locations tab: your branches or stores, each with an address and coordinates, for the Nearest location block.
+3. The Show for location block in the editor: choose the countries, regions or cities whose visitors see what is inside it.
+4. The Nearest location block on a page: your locations with the one nearest the visitor first.
+
 == Changelog ==
 
 = 0.1.0 =
