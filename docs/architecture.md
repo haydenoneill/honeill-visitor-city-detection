@@ -42,7 +42,7 @@ assets/view.js                       front-end matching and nearest-location sor
 assets/blocks.css                    minimal front-end layout, loaded only with the blocks or shortcode
 assets/admin.css, assets/admin.js    the City tab; nothing inline beyond small data
 uninstall.php                        removes settings, log table and Locations, under current and earlier names
-tests/run.php, tests/upgrade.php, tests/view.test.js    logic, Public API and upgrade checks (not shipped)
+tests/run.php, tests/upgrade.php, tests/telemetry.php, tests/view.test.js    logic, Public API, upgrade and consent checks (not shipped)
 ```
 
 The main file is the header, the boot and the edition switch. REST, Site Health, the City tab and WP-CLI each have a file in `includes/`; the City tab's styles and its one script are in `assets/admin.css` and `assets/admin.js`.
@@ -53,7 +53,7 @@ The main file is the header, the boot and the edition switch. REST, Site Health,
 |---|---|---|
 | Option | `honeill_city_cloudflare`, `_track` | The two settings: use Cloudflare's location headers; send the dataLayer event |
 | Option | `honeill_city_version` | The version the one-time upgrade last ran for |
-| Option | `honeill_city_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry |
+| Option | `honeill_city_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry (`_counts_list` is which list of feature counts the site agreed to, `_counts_asked` the newest list it has answered about) |
 | Table | `{prefix}honeill_city_log` | Diagnostics (the shared logger), 30 days and 1,000 rows |
 | Post type | `honeill_city_loc`, meta `_honeill_city_address`, `_url`, `_latitude`, `_longitude` | The site's own Locations |
 | Object cache | group `honeill_city` | Each visitor's result for 10 minutes, under Visitor Country Detection's salted key |
@@ -131,6 +131,7 @@ The add-on has no screen of its own, so its help is added to the Help tab of VCD
 - **Add-on `tests/run.php`:** record mapping (using a fixture of the record shapes MaxMind documents), locale fallback, nulls, Cloudflare header parsing and trust, haversine against known distances, the "near you" rule, and the Show for location rule matching.
 - **Staging:** a real WordPress install with the Country to City switch and back, a page cache plugin, and Cloudflare headers. Recorded on the release issue.
 - **`tests/upgrade.php`:** the one-time move of names saved by development builds, with its own WordPress stand-ins.
+- **`tests/telemetry.php`:** the shared consent steps for usage statistics, with their own WordPress stand-ins: what is shared after each answer, and that a count added later waits for its own yes.
 
 ## Releases
 
