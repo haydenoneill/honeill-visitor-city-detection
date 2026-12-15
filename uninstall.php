@@ -36,7 +36,7 @@ function honeill_city_uninstall_site() {
             ));
         }
 
-        foreach (array('version', 'cloudflare', 'track', 'log_db', 'log_level', 'telemetry', 'telemetry_counts', 'telemetry_forget', 'install_id') as $option) {
+        foreach (array('version', 'cloudflare', 'track', 'log_db', 'log_level', 'telemetry', 'telemetry_counts', 'telemetry_counts_list', 'telemetry_counts_asked', 'telemetry_forget', 'install_id') as $option) {
             delete_option($prefix . '_' . $option);
         }
         foreach (array('telemetry_send', 'telemetry_forget') as $hook) {
