@@ -8,7 +8,7 @@ Stable tag: 0.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-City, region, postcode and approximate area for Honeill Visitor Country Detection, with page-cache-safe Show for location and Nearest location blocks.
+An add-on for Honeill Visitor Country Detection: city, region and postcode, plus Show for location and Nearest location blocks that work with caching.
 
 == Description ==
 

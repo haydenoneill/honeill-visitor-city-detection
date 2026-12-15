@@ -22,6 +22,7 @@ function plugin_basename($f) { return basename(dirname($f)) . '/' . basename($f)
 function __($s) { return $s; }
 function esc_attr($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
 function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES); }
+function esc_html__($s) { return esc_html($s); }
 function sanitize_text_field($s) { return trim(strip_tags((string) $s)); }
 function wp_unslash($s) { return $s; }
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
@@ -33,6 +34,8 @@ function do_shortcode($s) { return $s; }
 function register_rest_route($ns, $route, $args) { $GLOBALS['routes'][] = $ns . $route; }
 function wp_hash($s) { return hash('sha256', 'salt' . $s); }
 function wp_cache_get() { return false; }
+function current_user_can() { return $GLOBALS['can'] ?? true; }
+function get_current_screen() { return ($GLOBALS['screen'] ?? '') === '' ? null : (object) array('id' => $GLOBALS['screen']); }
 function wp_cache_set() { $GLOBALS['cache_sets'] = ($GLOBALS['cache_sets'] ?? 0) + 1; return true; }
 final class WP_REST_Server { const READABLE = 'GET'; }
 
@@ -145,6 +148,20 @@ check('the City and Locations tabs are added to Visitor Country Detection\'s set
 honeill_city_register_rest();
 check('REST route /location', in_array('honeill-visitor-city-detection/v1/location', $GLOBALS['routes'] ?? array(), true), true);
 check('block and shortcode names', array(json_decode(file_get_contents(dirname(__DIR__) . '/blocks/show-for-location/block.json'), true)['name'], json_decode(file_get_contents(dirname(__DIR__) . '/blocks/nearest-location/block.json'), true)['name']), array('honeill-city/show-for-location', 'honeill-city/nearest-location'));
+
+// --- The "needs Visitor Country Detection" notice stays where it can be acted on (WordPress.org guideline 11). ---
+function honeill_city_notice_on(string $screen): bool
+{
+    $GLOBALS['screen'] = $screen;
+    ob_start();
+    honeill_city_requires_notice();
+    return ob_get_clean() !== '';
+}
+check('the "needs Visitor Country Detection" notice shows on Plugins, Updates and the settings screen', array_map('honeill_city_notice_on', array('plugins', 'plugins-network', 'update-core', 'update-core-network', 'settings_page_honeill-visitor-country-detection')), array(true, true, true, true, true));
+check('and on no other admin page', array_map('honeill_city_notice_on', array('dashboard', 'edit-post', 'upload', 'edit-honeill_city_loc', '')), array(false, false, false, false, false));
+$GLOBALS['can'] = false;
+check('and never for someone who can\'t manage plugins', honeill_city_notice_on('plugins'), false);
+unset($GLOBALS['can'], $GLOBALS['screen']);
 
 // The one-time upgrade has its own stand-ins, so it runs in its own process
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/upgrade.php'), $upgrade_failed);
