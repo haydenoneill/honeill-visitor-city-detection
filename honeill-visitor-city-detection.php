@@ -42,6 +42,7 @@ add_action('plugins_loaded', 'honeill_city_boot');
 function honeill_city_boot() {
     if (!honeill_city_ready()) {
         add_action('admin_notices', 'honeill_city_requires_notice');
+        add_action('network_admin_notices', 'honeill_city_requires_notice');
         return;
     }
     add_filter('honeill_vcd_edition', 'honeill_city_edition');
@@ -62,8 +63,11 @@ function honeill_city_tab($tabs) {
     return $tabs;
 }
 
+/** Shown only where it can be acted on (Plugins, Updates and the settings screen the City tab belongs on), not on every admin page. */
 function honeill_city_requires_notice() {
-    if (!current_user_can('activate_plugins')) {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    $screens = array('plugins', 'plugins-network', 'update-core', 'update-core-network', 'settings_page_honeill-visitor-country-detection');
+    if (!$screen || !in_array($screen->id, $screens, true) || !current_user_can('activate_plugins')) {
         return;
     }
     echo '<div class="notice notice-error"><p>' . esc_html__('Honeill Visitor City Detection needs Honeill Visitor Country Detection 1.10.0 or later. Update or activate it under Plugins, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div>';
