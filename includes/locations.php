@@ -150,7 +150,7 @@ function honeill_city_locations() {
     $posts = get_posts(array(
         'post_type' => 'honeill_city_loc',
         'post_status' => 'publish',
-        'posts_per_page' => 200,
+        'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- every location, capped; a site has tens, not thousands.
         'orderby' => array('menu_order' => 'ASC', 'title' => 'ASC'),
         'no_found_rows' => true,
     ));

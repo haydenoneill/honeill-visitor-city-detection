@@ -13,6 +13,6 @@ An add-on for Honeill Visitor Country Detection (VCD 1.10.0+). VCD owns the MaxM
 - Front end: plain JS in `assets/view.js`, no build step. Pages may be cached, so the server never decides who sees what.
 - Privacy: nothing stored about visitors; no IP addresses or locations in logs; coordinates are only shown with their accuracy radius (MaxMind EULA).
 - Stored names: add an option, cron hook or transient to `uninstall.php` when you add it. Renaming one needs an entry in `honeill_city_renamed()` in `includes/upgrade.php`.
-- Checks: `php tests/run.php && node tests/view.test.js` (CI also runs PHP 7.4 syntax, PHPCompatibility and Plugin Check). PHP 7.4 syntax only.
+- Checks: `php tests/run.php && node tests/view.test.js` (CI also runs PHP 7.4 syntax, PHPCompatibility and Plugin Check). PHP 7.4 syntax only. `.phpcs.xml.dist` runs WordPress's security, database, translation and API checks without its layout and comment rules (this plugin keeps its own style); CI fails on any finding, so a deliberate exception gets a `phpcs:ignore` naming the rule and saying why.
 - Style: match the existing code and `.editorconfig` (4 spaces in PHP and CSS, tabs in JS, no `=` or `=>` lined up in columns), no comments that restate the code, British English in user-facing text, every string translatable with the `honeill-visitor-city-detection` text domain.
 - Releases: bump `Version:` and `HONEILL_CITY_VERSION` in the main file, `Stable tag:` and the changelog in `readme.txt` in one PR; after merging, Hayden runs `wp-release`. Release VCD first when both change.
