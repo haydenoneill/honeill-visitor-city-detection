@@ -38,6 +38,27 @@ function current_user_can() { return $GLOBALS['can'] ?? true; }
 function get_current_screen() { return ($GLOBALS['screen'] ?? '') === '' ? null : (object) array('id' => $GLOBALS['screen']); }
 function wp_cache_set() { $GLOBALS['cache_sets'] = ($GLOBALS['cache_sets'] ?? 0) + 1; return true; }
 final class WP_REST_Server { const READABLE = 'GET'; }
+function wp_rand($min, $max) { return $GLOBALS['rand'] ?? 2; }
+function update_option($k, $v) { $GLOBALS['options'][$k] = $v; return true; }
+function wp_count_posts($type) { return (object) array('publish' => $GLOBALS['published'][$type] ?? 0); }
+final class Fake_City_WPDB
+{
+    public $posts = 'wp_posts';
+    public $content = array();
+    public function esc_like($s) { return addcslashes($s, '_%\\'); }
+    public function prepare($query, ...$args) { return array($query, $args); }
+    public function get_var($prepared)
+    {
+        $needle = str_replace(array('\\_', '\\%'), array('_', '%'), trim($prepared[1][0], '%'));
+        foreach ($this->content as $text) {
+            if (strpos($text, $needle) !== false) {
+                return '1';
+            }
+        }
+        return null;
+    }
+}
+$GLOBALS['wpdb'] = new Fake_City_WPDB();
 
 // Visitor Country Detection 1.10.0's public API, as the add-on uses it.
 function honeill_vcd_settings_tabs() { return apply_filters('honeill_vcd_settings_tabs', array()); }
@@ -127,6 +148,39 @@ check('and ignored without a real Cloudflare hop (so city_ready isn\'t claimed)'
 $GLOBALS['cloudflare_hop'] = true;
 check('and used with both', honeill_city_from_cloudflare_now()['city'] ?? null, 'Glasgow');
 unset($_SERVER['HTTP_CF_IPCITY'], $GLOBALS['options']['honeill_city_cloudflare'], $GLOBALS['cloudflare_hop']);
+
+// --- Feature counts: sampled lookups, only with the site's yes, and totals only. ---------------------
+honeill_city_count_lookup();
+check('a lookup writes nothing unless the site shares feature counts', get_option('honeill_city_lookups', 'none'), 'none');
+$GLOBALS['options']['honeill_city_telemetry'] = 'yes';
+$GLOBALS['options']['honeill_city_telemetry_counts'] = 'yes';
+honeill_city_count_lookup();
+check('nor does a lookup that isn\'t sampled', get_option('honeill_city_lookups', 'none'), 'none');
+$GLOBALS['rand'] = 1;
+honeill_city_count_lookup();
+honeill_city_count_lookup();
+check('a sampled lookup adds 20 to today', get_option('honeill_city_lookups'), array(gmdate('Ymd') => 40));
+$old = array();
+for ($i = 12; $i >= 1; $i--) {
+    $old[gmdate('Ymd', time() - $i * DAY_IN_SECONDS)] = 100;
+}
+$GLOBALS['options']['honeill_city_lookups'] = $old;
+honeill_city_count_lookup();
+check('only the last 8 days are kept', count(get_option('honeill_city_lookups')), 8);
+$GLOBALS['published']['honeill_city_loc'] = 3;
+$GLOBALS['wpdb']->content = array('<!-- wp:paragraph --><p>Hi</p>', '<!-- wp:honeill-city/nearest-location /-->');
+$GLOBALS['options']['honeill_city_cloudflare'] = '1';
+check('the feature counts are totals and yes/no answers only', honeill_city_telemetry_metrics(array()), array(
+    'block_show_for_location' => false,
+    'block_nearest_location' => true,
+    'shortcode' => false,
+    'locations' => 3,
+    'city_database' => honeill_city_db_ready(),
+    'cloudflare' => true,
+    'lookups_7d' => 6 * 100 + 20,
+));
+unset($GLOBALS['rand'], $GLOBALS['published'], $GLOBALS['options']['honeill_city_lookups'], $GLOBALS['options']['honeill_city_telemetry'], $GLOBALS['options']['honeill_city_telemetry_counts'], $GLOBALS['options']['honeill_city_cloudflare']);
+$GLOBALS['wpdb']->content = array();
 
 // --- Block editor scripts change version when the file changes, so editors never get a stale copy. ----
 foreach (array('show-for-location', 'nearest-location') as $block) {

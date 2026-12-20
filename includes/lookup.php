@@ -169,6 +169,7 @@ function honeill_city_visitor() {
     $from_cf = honeill_city_from_cloudflare_now();
     if ($from_cf !== null) {
         $visitor = $from_cf;
+        honeill_city_count_lookup();
         return $visitor;
     }
 
@@ -183,6 +184,7 @@ function honeill_city_visitor() {
         return $visitor;
     }
     $visitor = honeill_city_lookup($ip);
+    honeill_city_count_lookup();
     if (!honeill_city_db_ready()) {
         return $visitor; // no City database yet (or only the Country one): don't cache "no city"
     }
@@ -226,3 +228,48 @@ function honeill_city_detect_coordinates($coordinates = null) {
     return array('latitude' => $visitor['latitude'], 'longitude' => $visitor['longitude'], 'radius_km' => $visitor['radius_km']);
 }
 
+/**
+ * Roughly how many visitors are located, for the optional feature counts: as in Visitor Country
+ * Detection, one lookup in 20 adds 20, nothing is written unless the site shares feature counts,
+ * and only daily totals for the last 8 days are kept.
+ */
+function honeill_city_count_lookup() {
+    if (wp_rand(1, 20) !== 1 || !Honeill_City_Telemetry::shares_counts()) {
+        return;
+    }
+    $days = get_option('honeill_city_lookups', array());
+    $days = is_array($days) ? $days : array();
+    $today = gmdate('Ymd');
+    $days[$today] = (int) ($days[$today] ?? 0) + 20;
+    ksort($days);
+    update_option('honeill_city_lookups', array_slice($days, -8, null, true), false);
+}
+
+add_filter('honeill_city_telemetry_metrics', 'honeill_city_telemetry_metrics');
+/**
+ * The feature counts sent with usage statistics, only when the site agreed to share them.
+ *
+ * @param array<string,mixed> $metrics
+ * @return array<string,mixed>
+ */
+function honeill_city_telemetry_metrics($metrics) {
+    global $wpdb;
+    $since = gmdate('Ymd', time() - 7 * DAY_IN_SECONDS);
+    $located = 0;
+    foreach ((array) get_option('honeill_city_lookups', array()) as $day => $count) {
+        if ((string) $day > $since) {
+            $located += (int) $count;
+        }
+    }
+    $used = array();
+    foreach (array('block_show_for_location' => '<!-- wp:honeill-city/show-for-location', 'block_nearest_location' => '<!-- wp:honeill-city/nearest-location', 'shortcode' => '[honeill_location') as $name => $marker) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- once a week, and only with the site's yes to feature counts
+        $used[$name] = (bool) $wpdb->get_var($wpdb->prepare("SELECT 1 FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_content LIKE %s LIMIT 1", '%' . $wpdb->esc_like($marker) . '%'));
+    }
+    return array_merge((array) $metrics, $used, array(
+        'locations' => (int) (wp_count_posts('honeill_city_loc')->publish ?? 0),
+        'city_database' => honeill_city_db_ready(),
+        'cloudflare' => get_option('honeill_city_cloudflare') === '1',
+        'lookups_7d' => $located,
+    ));
+}

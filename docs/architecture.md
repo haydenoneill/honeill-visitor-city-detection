@@ -28,7 +28,7 @@ VCD stays the only thing that downloads, stores, ages and deletes MaxMind data. 
 ```
 honeill-visitor-city-detection.php   header, version constant, requires, boot, edition switch, activation
 includes/upgrade.php                 one-time moves of names saved by earlier versions (shared Honeill file)
-includes/lookup.php                  MaxMind record and Cloudflare header mapping, filters
+includes/lookup.php                  MaxMind record and Cloudflare header mapping, filters, feature counts
 includes/locations.php               Locations post type, list columns, Locations tab
 includes/blocks.php                  blocks, shortcode, view script registration
 includes/rest.php                    GET honeill-visitor-city-detection/v1/location
@@ -52,6 +52,7 @@ The main file is the header, the boot and the edition switch. REST, Site Health,
 | Where | Name | Notes |
 |---|---|---|
 | Option | `honeill_city_cloudflare`, `_track` | The two settings: use Cloudflare's location headers; send the dataLayer event |
+| Option | `honeill_city_lookups` | Daily totals of visitors located, last 8 days, sampled one in 20; written only when the site shares feature counts (`honeill_city_count_lookup()`), sent as `lookups_7d` |
 | Option | `honeill_city_version` | The version the one-time upgrade last ran for |
 | Option | `honeill_city_log_level`, `_log_db`, `_telemetry`, `_telemetry_counts`, `_telemetry_counts_list`, `_telemetry_counts_asked`, `_telemetry_forget`, `_install_id` | The shared logger and telemetry (`_counts_list` is which list of feature counts the site agreed to, `_counts_asked` the newest list it has answered about) |
 | Table | `{prefix}honeill_city_log` | Diagnostics (the shared logger), 30 days and 1,000 rows |
