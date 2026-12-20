@@ -4,7 +4,7 @@ Tags: geolocation, city, geotargeting, nearest location, maxmind
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,6 +53,7 @@ Optional usage statistics:
 * **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
 * **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
 * **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
+* **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many locations the site has, whether the Show for location and Nearest location blocks and the shortcode are used, whether the City database is installed and Cloudflare's location is used, and roughly how many visitors were located in the past week. That last figure is a sampled count kept as daily totals for 8 days; no IP address, location or visitor detail is ever stored or sent.
 * **Privacy and terms:** https://plugin-telemetry.haydenoneill.co.uk/privacy
 
 == Installation ==
@@ -108,10 +109,16 @@ On the Help tab under Settings → Honeill Visitor Country Detection, which cove
 
 == Changelog ==
 
+= 0.2.0 =
+* New, and only with its own yes: feature counts with the optional usage statistics. How many locations the site has, which of the plugin's blocks and its shortcode are used, whether the City database is installed and Cloudflare's location is used, and roughly how many visitors were located in the past week (a sampled count, never who or where). Sites that allow usage statistics are asked about these separately; nothing is sent without that yes.
+
 = 0.1.0 =
 * Initial release: city, region, postcode, approximate area and time zone from MaxMind GeoLite2 City or Cloudflare's headers; Show for location block and shortcode; Nearest location block with a Locations list; filters, REST endpoint and WP-CLI; optional consent-aware analytics events; log and Site Health check; its own section on the Help tab.
 
 == Upgrade Notice ==
+
+= 0.2.0 =
+Optional feature counts, asked as their own question. Nothing changes unless you say yes.
 
 = 0.1.0 =
 Initial release.

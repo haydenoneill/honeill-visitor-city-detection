@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Honeill Visitor City Detection
  * Description: Adds city, region, postcode, approximate coordinates and time zone to Honeill Visitor Country Detection, with a Show for location block and a Nearest location block that both work with page caching.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_CITY_VERSION = '0.1.0';
+const HONEILL_CITY_VERSION = '0.2.0';
 const HONEILL_CITY_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';
@@ -31,7 +31,9 @@ honeill_city_upgrade();
 require_once __DIR__ . '/includes/logger.php';
 Honeill_City_Logger::boot();
 require_once __DIR__ . '/includes/telemetry.php';
-Honeill_City_Telemetry::boot(__FILE__, HONEILL_CITY_VERSION, array('settings_page_honeill-visitor-country-detection'));
+Honeill_City_Telemetry::boot(__FILE__, HONEILL_CITY_VERSION, array('settings_page_honeill-visitor-country-detection'), static function () {
+    return __('how many locations the site has, which of the plugin\'s blocks and its shortcode are used, whether the City database is installed and Cloudflare\'s location is used, and roughly how many visitors were located in the past week (a sampled count, never who or where)', 'honeill-visitor-city-detection');
+});
 
 /** Visitor Country Detection 1.10.0 or later is active (it owns the database this plugin reads, and the settings screen). */
 function honeill_city_ready() {
