@@ -1,6 +1,6 @@
 # Honeill Visitor City Detection: architecture
 
-- **Stage:** Released (0.1.0) · **Last updated:** 2026-12-14
+- **Stage:** Released (0.2.0) · **Last updated:** 2026-12-23
 - **Covers:** the add-on, and the changes it needed in Visitor Country Detection (VCD) 1.6.0–1.6.1. Since VCD 1.10.0 gave its code the `honeill_vcd_` prefix (workspace ADR 0013), the add-on uses those names and requires VCD 1.10.0+; the names below are the current ones
 - **Requirements:** [requirements.md](requirements.md) · **Standard:** workspace `docs/wordpress-plugin-standard.md`
 
@@ -138,8 +138,9 @@ The add-on has no screen of its own, so its help is added to the Help tab of VCD
 
 1. VCD 1.6.0–1.6.1: edition filter, streaming download, disk check, Public API docs, logger, contract tests, settings tabs for add-ons.
 2. City add-on 0.1.0: on WordPress.org since December 2026, after a production-readiness audit on 2026-12-14 and the move to the shared naming, layout and help pattern (workspace ADR 0013) the same day.
+3. City add-on 0.2.0 (20 December 2026): optional feature counts with their own yes (`honeill_city_telemetry_metrics()`, sampled lookups in `honeill_city_lookups`).
 
 ## Open risks
 
-- WordPress.org review of an add-on that changes another plugin's behaviour through a filter. Mitigation: it's VCD's documented filter, and the add-on says so in its readme.
+- WordPress.org review of an add-on that changes another plugin's behaviour through a filter: passed in December 2026 (it's VCD's documented filter, and the add-on says so in its readme). Keep it that way in later releases.
 - City database size on small shared hosting. Mitigation: the disk check, the size shown before switching, and the fallback to Country.
