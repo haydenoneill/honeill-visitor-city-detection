@@ -1,0 +1,26 @@
+{
+  "slug": "honeill-visitor-city-detection",
+  "prefix": "honeill_city",
+  "requiresPhp": "7.4",
+  "port": 8885,
+  "companions": ["honeill-visitor-country-detection"],
+  "screens": [
+    { "name": "City", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=city", "allow": ["administrator"] },
+    { "name": "Diagnostics", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=logs", "allow": ["administrator"] },
+    { "name": "Help", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=help", "allow": ["administrator"] },
+    { "name": "Locations", "path": "/wp-admin/edit.php?post_type=honeill_city_loc", "allow": ["editor", "administrator"] },
+    { "name": "New location", "path": "/wp-admin/post-new.php?post_type=honeill_city_loc", "within": "#honeill_city_loc_details", "allow": ["editor", "administrator"] }
+  ],
+  "adminPost": [
+    { "action": "honeill_city_log", "allow": ["administrator"] },
+    { "action": "honeill_city_lookup", "allow": ["administrator"] },
+    { "action": "honeill_city_save", "allow": ["administrator"] },
+    { "action": "honeill_city_telemetry", "allow": ["administrator"] }
+  ],
+  "ajax": [],
+  "rest": [
+    { "route": "/honeill-visitor-city-detection/v1/location", "methods": ["GET"], "allow": ["visitor", "subscriber", "editor", "administrator"] }
+  ],
+  "outsideHosts": ["download.maxmind.com"],
+  "accessibilityExceptions": []
+}
