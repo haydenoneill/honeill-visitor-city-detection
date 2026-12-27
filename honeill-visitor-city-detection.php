@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Honeill Visitor City Detection
  * Description: Adds city, region, postcode, approximate coordinates and time zone to Honeill Visitor Country Detection, with a Show for location block and a Nearest location block that both work with page caching.
- * Version: 0.2.1
+ * Version: 0.2.2
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,16 +13,19 @@
  *
  * This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com.
  *
- * Honeill Visitor City Detection is free software: you can redistribute it and/or modify it under the terms of the
- * GNU General Public License as published by the Free Software Foundation, either version 2 of the
- * License, or (at your option) any later version.
+ * Honeill Visitor City Detection is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 2 of the License, or (at your option) any
+ * later version. It is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR
+ * A PARTICULAR PURPOSE. See the GNU General Public License for more details.
  */
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_CITY_VERSION = '0.2.1';
+const HONEILL_CITY_VERSION = '0.2.2';
 const HONEILL_CITY_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';
@@ -53,6 +56,7 @@ function honeill_city_boot() {
     require_once __DIR__ . '/includes/blocks.php';
     require_once __DIR__ . '/includes/help.php';
     add_action('honeill_vcd_licence_check', array('Honeill_City_Logger', 'prune'));
+    add_action('wp_privacy_delete_old_export_files', array('Honeill_City_Logger', 'prune')); // hourly, and WordPress books it on every site: on a network only the main site has the licence check, and every site has a log
     add_filter('honeill_vcd_settings_tabs', 'honeill_city_tab');
     add_action('honeill_vcd_settings_tab_city', 'honeill_city_settings_page');
     add_action('honeill_vcd_logs_tab_after', 'honeill_city_logs_tab');

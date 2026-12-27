@@ -1,6 +1,6 @@
 # Honeill Visitor City Detection: architecture
 
-- **Stage:** Released (0.2.0) · **Last updated:** 2026-12-23
+- **Stage:** Released (0.2.2) · **Last updated:** 2026-12-25
 - **Covers:** the add-on, and the changes it needed in Visitor Country Detection (VCD) 1.6.0–1.6.1. Since VCD 1.10.0 gave its code the `honeill_vcd_` prefix (workspace ADR 0013), the add-on uses those names and requires VCD 1.10.0+; the names below are the current ones
 - **Requirements:** [requirements.md](requirements.md) · **Standard:** workspace `docs/wordpress-plugin-standard.md`
 
@@ -36,13 +36,18 @@ includes/health.php                  Site Health test
 includes/admin.php                   the City tab and log section on Visitor Country Detection's screen, privacy text
 includes/help.php                    this add-on's part of the shared Help tab
 includes/cli.php                     wp honeill-city
-includes/logger.php, telemetry.php   shared Honeill files
+includes/logger.php, telemetry.php, uninstall.php   shared Honeill files; the last is for uninstall.php only
 blocks/*/                            block.json and editor scripts (plain JS, no build step)
 assets/view.js                       front-end matching and nearest-location sorting
 assets/blocks.css                    minimal front-end layout, loaded only with the blocks or shortcode
 assets/admin.css, assets/admin.js    the City tab; nothing inline beyond small data
 uninstall.php                        removes settings, log table and Locations, under current and earlier names
-tests/run.php, tests/upgrade.php, tests/telemetry.php, tests/view.test.js    logic, Public API, upgrade and consent checks (not shipped)
+tests/run.php, tests/upgrade.php, tests/telemetry.php, tests/logger.php, tests/uninstall.php, tests/view.test.js    logic, Public API, upgrade, consent, Diagnostics and uninstall checks (not shipped)
+tests/check.sh                       every check in one command (the ones CI runs)
+tests/guards.sh, package.sh, ships.txt   what the repository may hold, and exactly what ships
+tests/companion-stubs.php            what this add-on calls in Visitor Country Detection, declared for PHPStan
+tests/tools/                         PHP_CodeSniffer and PHPStan, pinned with Composer
+tests/e2e/                           browser tests on a throwaway WordPress (Playwright), with a stand-in for MaxMind
 ```
 
 The main file is the header, the boot and the edition switch. REST, Site Health, the City tab and WP-CLI each have a file in `includes/`; the City tab's styles and its one script are in `assets/admin.css` and `assets/admin.js`.
@@ -59,9 +64,10 @@ The main file is the header, the boot and the edition switch. REST, Site Health,
 | Post type | `honeill_city_loc`, meta `_honeill_city_address`, `_url`, `_latitude`, `_longitude` | The site's own Locations |
 | Object cache | group `honeill_city` | Each visitor's result for 10 minutes, under Visitor Country Detection's salted key |
 | Transients | `honeill_city_lookup_{user}`, `honeill_city_notice_{user}` | The test lookup's result and one-shot notices on the City tab |
+| Transient | `honeill_city_lookup_failed` | Set for an hour when a lookup fails, so a damaged database adds one log entry an hour, not one per visitor |
 | Cron | `honeill_city_telemetry_send`, `_telemetry_forget` | Only when usage statistics are on |
 
-- **Stored:** nothing about visitors. Locations are the site's own data. Logs never contain IP addresses (Debug stores a salted hash) or coordinates.
+- **Stored:** nothing about visitors. Locations are the site's own data. Logs never contain IP addresses or coordinates: Debug records only whether a city was found, and MaxMind's error messages are kept without the address.
 - **Privacy text:** city-level processing, no storage, MaxMind attribution, Cloudflare headers when enabled.
 - **MaxMind EULA:**
   - Coordinates are only ever shown with their radius and the note "approximate area".
@@ -96,7 +102,7 @@ All additive. Without the add-on, behaviour is identical to 1.5.1, and contract 
 | latitude, longitude, radius_km | `location.latitude`, `location.longitude`, `location.accuracy_radius` |
 | time_zone | `location.time_zone` |
 
-Names use the site locale when MaxMind has it (MaxMind ships de, en, es, fr, ja, pt-BR, ru, zh-CN), with English as the fallback. Every field may be null. Errors are logged and return nulls, never an exception.
+Names use the site locale when MaxMind has it (MaxMind ships de, en, es, fr, ja, pt-BR, ru, zh-CN), with English as the fallback. Every field may be null. Errors return nulls, never an exception, and are logged at most once an hour.
 
 **Visitor.** `visitor()` uses VCD's `client_ip()`, a per-request static and the object cache (group `honeill_city`, key from VCD's salted `wp_hash`, 10 minutes). Behind Cloudflare with the add-on's "Use Cloudflare location headers" setting on, it uses `cf-ipcity`, `cf-region`, `cf-region-code`, `cf-postal-code`, `cf-iplatitude`, `cf-iplongitude` and `cf-timezone`. Those headers come from Cloudflare's "Add visitor location headers" managed transform and are only trusted when VCD's `resolve()` saw a Cloudflare hop. The radius is null in that case, because Cloudflare doesn't supply one.
 
@@ -108,17 +114,17 @@ Names use the site locale when MaxMind has it (MaxMind ships de, en, es, fr, ja,
 
 **Locations.** A private CPT `honeill_city_loc` (`show_ui`, not public, no archive, not in REST), with meta for address, link, latitude and longitude (opening hours come with 0.2.0). The list adds Address and Coordinates columns and flags a location with no coordinates, because the block skips it. Coordinates are entered by hand, with a link to OpenStreetMap to find them. There's no geocoding service: no cost, and no addresses sent to a third party.
 
-**Nearest location.** The haversine distance from the visitor's coordinates to each location. If the gap between the nearest and second-nearest is smaller than the visitor's accuracy radius, the block shows the nearest few, labelled "near you", instead of claiming one is nearest. With no coordinates it shows the editor's chosen default.
+**Nearest location.** The haversine distance from the visitor's coordinates to each location. If the gap between the nearest and second-nearest is smaller than the visitor's accuracy radius, or there is no radius (Cloudflare gives none), the block sorts the locations by distance and marks none as nearest. With no coordinates it shows the editor's chosen default.
 
 **Local time (0.2.0).** Greetings and times will use the browser's `Intl` time zone, with no lookup. "Open now" will use each location's hours in the site's time zone, rendered client-side so cached pages stay correct.
 
 **Tracking.** When the Show for location block reveals a variant and tracking is on, it pushes `{event: 'vcd_location_variant_shown', variant: '<editor label>'}` to `dataLayer`, only when consent allows (WP Consent API `statistics`, if present). No location values are sent: GA4 already knows the visitor's city, and the label is what tells you which content they saw.
 
-**Logging.** It uses the shared logger with its own table. It logs lookup failures, missing VCD, edition mismatches, Cloudflare header problems and REST errors.
+**Logging.** It uses the shared logger with its own table. It logs lookups that fail, at most one entry an hour, and at Debug that a visitor was looked up and whether a city was found. A missing VCD or City database isn't logged: Site Health reports it.
 
 ## Names and upgrades
 
-Every code name uses the `honeill_city_` prefix (`Honeill_City_` / `HONEILL_CITY_`, `honeill-city-`, `honeillCity`). Development builds stored options, the log table and cron events as `honeill_visitor_city_detection_…`; `honeill_city_upgrade()` in `includes/upgrade.php` (the routine shared by all five plugins) moves them once per site, and `uninstall.php` removes both.
+Every code name uses the `honeill_city_` prefix (`Honeill_City_` / `HONEILL_CITY_`, `honeill-city-`, `honeillCity`). Development builds stored options, the log table and cron events as `honeill_visitor_city_detection_…`; `honeill_city_upgrade()` in `includes/upgrade.php` (a routine shared across the Honeill plugins) moves them once per site, and `uninstall.php` removes both.
 
 The routine checks before each step, so a second run, or two requests arriving together, changes nothing. `tests/upgrade.php` covers it.
 
@@ -128,11 +134,19 @@ The add-on has no screen of its own, so its help is added to the Help tab of VCD
 
 ## Testing
 
+- **`tests/check.sh`:** everything below that this repository holds, in one command, stopping at the first failure; `--quick` leaves the browser tests out, and a check's name runs it alone. CI runs the same checks, one a job.
 - **VCD contract tests (CI):** default edition and file pattern unchanged; every public function, filter and REST field has the same shape as 1.5.1. Plus new tests for the edition validation, switch and fallback logic, streamed tar extraction from a gz file, and the disk check.
 - **Add-on `tests/run.php`:** record mapping (using a fixture of the record shapes MaxMind documents), locale fallback, nulls, Cloudflare header parsing and trust, haversine against known distances, the "near you" rule, and the Show for location rule matching.
 - **Staging:** a real WordPress install with the Country to City switch and back, a page cache plugin, and Cloudflare headers. Recorded on the release issue.
 - **`tests/upgrade.php`:** the one-time move of names saved by development builds, with its own WordPress stand-ins.
-- **`tests/telemetry.php`:** the shared consent steps for usage statistics, with their own WordPress stand-ins: what is shared after each answer, and that a count added later waits for its own yes.
+- **`tests/telemetry.php`:** the shared consent steps for usage statistics, with their own WordPress stand-ins: what is shared after each answer, and that a count added later waits for its own yes, and what the page says after an answer.
+- **`tests/logger.php`:** the shared Diagnostics tab: what it shows, saving the level, clearing, `diagnostics` in WP-CLI and the part of Site Health, with their own WordPress stand-ins.
+- **`tests/uninstall.php`:** the shared part of deleting the plugin: everything the log and the usage statistics store goes, on every site of a network, and the erase request is sent when it should be.
+- **Coding standards and static analysis,** with the tools pinned in `tests/tools` (`composer.lock`): PHPCompatibilityWP from the plugin's `Requires PHP` up, WordPress's checks as `.phpcs.xml.dist` selects them, and PHPStan as `phpstan.neon.dist` sets it (level 5, read as the oldest PHP in `tests/e2e/plugin.json`, with the WordPress and WP-CLI stubs and `tests/companion-stubs.php` for VCD; `phpstan-baseline.neon` holds the findings known and not fixed yet).
+- **`tests/guards.sh`:** no file is named like a confidential document, an environment file, a database export or a private key, none names a staging host, and the package is exactly the files in `tests/ships.txt`. `tests/package.sh` builds the package from this folder the way `git archive` does, through the `export-ignore` rules in `.gitattributes`.
+- **`tests/e2e`:** Playwright in Chromium against a throwaway WordPress. `boot.sh` builds the site with VCD (the repository next to this one when there is one, otherwise the version on WordPress.org) and with this add-on installed from its package, and a must-use plugin (`test-site.php`) answers every request to another host itself and sends no email. `maxmind.php` answers for MaxMind, with a database of two places made up for the tests, so VCD's own download and this add-on's lookups run as they would on a live site. `plugin.json` lists the screens, admin-post actions and REST route with who may use them. The specs check that the plugin activates with nothing in the debug log; the journeys of this plugin (`specs/02-journeys.spec.js`: the City database arriving through VCD, a lookup, lookups that fail, the options, locations, the blocks and the shortcode as visitors in two places see them and without JavaScript, Cloudflare's headers, what the log holds, the site with VCD switched off or deleted, and the switch between editions); that every screen opens with no error and no axe violation of WCAG 2.0, 2.1 or 2.2 at levels A and AA, each whole screen with one `h1`, and every control reachable with Tab and showing its focus; that visitors, subscribers and editors are turned away from every screen and action they may not use, and an administrator without a valid nonce from every action; that the code registers no action or route `plugin.json` doesn't list; and that uninstalling removes everything the plugin stored (options, transients, meta, Locations, the log table, scheduled events), with no PHP error in the whole run and no request sent to another site.
+- **CI (`.github/workflows/ci.yml`),** on every pull request and push to `main`, once a week, and before a release: PHP syntax and the tests on PHP 7.4 and 8.4, coding standards, static analysis, the guards, WordPress Plugin Check on the packaged build, and the browser tests on the latest WordPress with VCD as published on WordPress.org. The weekly run also tries WordPress nightly.
+- **Before raising `Tested up to`,** or after changing a screen, a form or `uninstall.php`: `tests/check.sh`. A new screen, admin-post or AJAX action or REST route is added to `tests/e2e/plugin.json` in the same change, a new shipped file to `tests/ships.txt`, and a VCD function used for the first time to `tests/companion-stubs.php`.
 
 ## Releases
 

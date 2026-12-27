@@ -17,7 +17,7 @@ This file is for developers. Site owners: the WordPress.org description and FAQs
 - **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities.
 - **Nearest location block:** the site's own branches, stores or offices, added on the Locations tab, listed with the closest first.
 - **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
-- **Honest about accuracy.** Coordinates always come with their accuracy radius, and the Nearest location block says "near you" when it can't really tell.
+- **Honest about accuracy.** Coordinates come with their accuracy radius (Cloudflare gives none), and the Nearest location block marks no location as nearest when it can't really tell.
 - **Optional analytics:** a `vcd_location_variant_shown` dataLayer event with the block's label only, off by default and consent-aware.
 
 ## Using it
@@ -47,7 +47,7 @@ Visitor Country Detection (1.10.0+, the version that gave its code the `honeill_
 
 ## Public API
 
-Never renamed or removed in a minor release; `tests/run.php` fails if one changes ([plugin standard](https://github.com/haydenoneill/personal-workspace/blob/main/docs/wordpress-plugin-standard.md) §1).
+Never renamed or removed in a minor release; `tests/run.php` fails if one changes (plugin standard §1).
 
 | Kind | Name | Returns / does |
 |---|---|---|
@@ -64,7 +64,7 @@ Never renamed or removed in a minor release; `tests/run.php` fails if one change
 | Block | `honeill-city/show-for-location` | Attributes `mode` (`show`/`hide`), `countries`, `regions`, `cities`, `label` |
 | Block | `honeill-city/nearest-location` | Attribute `count` (0 = all) |
 | Shortcode | `[honeill_location countries="" regions="" cities="" mode="show" label=""]…[/honeill_location]` | Same as the block |
-| Event | `dataLayer`: `{ event: 'vcd_location_variant_shown', variant: '<label>' }` | When a labelled show block is revealed; off by default, and waits for statistics consent when a WP Consent API plugin is active |
+| Event | `dataLayer`: `{ event: 'vcd_location_variant_shown', variant: '<label>' }` | When a labelled show block is revealed; off by default, and only sent with statistics consent when a WP Consent API plugin is active |
 | WP-CLI | `wp honeill-city lookup <ip> \| status \| log [clear]` | |
 
 Matching rules: every field a rule sets must match (country **and** region **and** city), comparisons ignore case, regions match by name or ISO code, and `UK` is read as `GB` (the code MaxMind gives UK visitors).
@@ -76,7 +76,7 @@ Every Honeill plugin follows the same standard (workspace `docs/wordpress-plugin
 - **One prefix:** `honeill_city_` for functions, options, transients, hooks and nonce and admin-post actions; `Honeill_City_` / `HONEILL_CITY_` for classes and constants; `honeill-city-` for CSS classes, HTML ids and script and style handles; `honeillCity` in JavaScript. Names that are URLs or stored content keep the slug or their existing form: the folder and main file, the text domain, the REST namespace (`honeill-visitor-city-detection`), the block names (`honeill-city/…`), the shortcode (`honeill_location`), the post type (`honeill_city_loc`, meta `_honeill_city_…`) and `wp honeill-city`.
 - **Only Visitor Country Detection's public names are used:** its `honeill_vcd_` filters, actions and functions, including `honeill_vcd_help_sections` and the help helpers for this add-on's part of the Help tab.
 - **Stored names** from before the short prefix (`honeill_visitor_city_detection_…`) are moved once per site by `includes/upgrade.php`, and `uninstall.php` removes both.
-- **Layout:** a short main file, then prefixed functions with one file per area in `includes/`; the blocks in `blocks/`; front-end and admin CSS and JS in `assets/`. `includes/logger.php`, `includes/telemetry.php` and `includes/upgrade.php` are shared across the Honeill plugins and differ only in the prefix (and, for the upgrade, its list of names).
+- **Layout:** a short main file, then prefixed functions with one file per area in `includes/`; the blocks in `blocks/`; front-end and admin CSS and JS in `assets/`. `includes/logger.php`, `includes/telemetry.php`, `includes/uninstall.php` and `includes/upgrade.php` are shared across the Honeill plugins and differ only in the prefix (and, for the upgrade, its list of names).
 
 The file-by-file map is in [`docs/architecture.md`](docs/architecture.md).
 
@@ -86,15 +86,24 @@ The add-on's log is a section of Visitor Country Detection's Diagnostics tab, fr
 
 ## Privacy
 
-Nothing is stored about visitors. Results are cached for 10 minutes under Visitor Country Detection's salted key (only once the City database is ready, so a visitor never gets an empty city that sticks), and in the visitor's own session storage for the visit. Coordinates are only ever shown with their accuracy radius. There is no map of visitors and no per-visitor history, in line with the GeoLite EULA's ban on identifying households or individuals. Suggested privacy-policy text is added for the site owner. The log never contains IP addresses or locations.
+Nothing is stored about visitors. Results are cached for 10 minutes under Visitor Country Detection's salted key (only once the City database is ready, so a visitor never gets an empty city that sticks), and in the visitor's own session storage for the visit. Coordinates are shown with their accuracy radius when it is known. There is no map of visitors and no per-visitor history, in line with the GeoLite EULA's ban on identifying households or individuals. Suggested privacy-policy text is added for the site owner. The log never contains IP addresses or locations.
 
 ## Usage statistics (opt-in)
 
-Off by default, and nothing is sent until an administrator says yes. Then, once a week, the plugin sends its author basic site information: the plugin version, a random ID for the site, the site address, WordPress/PHP/database versions, language, whether it's a multisite, user/post/page/media counts, the web server's name (without its version), the theme name and the PHP memory limit. The site address can identify a person or business, so it's treated as personal data. Counts of what the plugin itself has done are a separate question with their own yes, and never include content. When a version adds to those counts, a site that already agreed is asked again, with the addition named, and sends it only after a yes. Opting out or deleting the plugin asks for the site's data to be erased, retrying for up to a day; anything left is deleted after 12 months without a report. Full details: the External services section of `readme.txt`, the [privacy policy](https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-visitor-city-detection&utm_medium=github&utm_campaign=usage-statistics) and [terms](https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-visitor-city-detection&utm_medium=github&utm_campaign=usage-statistics). The code is in `includes/telemetry.php`.
+Off by default, and nothing is sent until an administrator says yes. Then, once a week, the plugin sends its author a short technical report: the plugin version, a random ID for the site, WordPress/PHP/database versions, language, whether it's a multisite or a test site, post and media counts, the web server's name (without its version) and the PHP memory limit. Neither the report nor the request's headers say which site it is. Counts of what the plugin itself has done are a separate question with their own yes, and never include content. When a version adds to those counts, a site that already agreed is asked again, with the addition named, and sends it only after a yes. Opting out asks for what was sent to be erased, retrying for up to a day; deleting the plugin asks once. Anything left is deleted after 12 months without a report. Full details: the External services section of `readme.txt`, the [privacy policy](https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-visitor-city-detection&utm_medium=github&utm_campaign=usage-statistics) and [terms](https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-visitor-city-detection&utm_medium=github&utm_campaign=usage-statistics). The code is in `includes/telemetry.php`.
 
 ## Development
 
-Checks: `php tests/run.php && node tests/view.test.js` (CI runs both, with PHP 7.4 and 8.4 syntax, PHPCompatibility and Plugin Check). Releasing works as for the other Honeill plugins: bump `Version:` and `Stable tag:`, add the changelog entry, push to `main`, then `wp-release`. After releasing, confirm the version appears on WordPress.org.
+`tests/check.sh` runs every check CI runs except WordPress's Plugin Check, in one command, and stops at the first that fails:
+
+- PHP syntax, and the logic and Public API contract checks that don't need WordPress (`php tests/run.php`, and `node tests/view.test.js` for the front-end script).
+- PHPCompatibility from PHP 7.4 up, WordPress's security, database, translation and API checks (`.phpcs.xml.dist`) and PHPStan (`phpstan.neon.dist`), with the tools pinned in `tests/tools`.
+- Guards on what this repository holds and what the plugin ships: the package has to be exactly the files in `tests/ships.txt`, and the version the same everywhere (`tests/guards.sh`).
+- Browser tests of the plugin as it ships, on a real WordPress with Visitor Country Detection (`tests/e2e`): activation, the main journeys, the site without Visitor Country Detection, accessibility and keyboard use of every screen, also in a window 320 pixels wide, who may do what, and a clean uninstall. They need no MaxMind account: `tests/e2e/maxmind.php` stands in for MaxMind, with a database of two places made up for the tests.
+
+`tests/check.sh --quick` leaves the browser tests out, and `tests/check.sh --help` lists the checks. It needs Git, PHP 7.4 or newer, Composer and Node (22.12 or newer for the browser tests); the browser tests also need pnpm, and a MySQL or MariaDB server that is running. They look for it at `127.0.0.1:3306` and sign in as `root` with no password unless `WP_DB_HOST`, `WP_DB_USER` and `WP_DB_PASSWORD` say otherwise, build a throwaway WordPress in `~/.cache/honeill-e2e`, and use a database of their own. The first run installs the pinned tools into `tests/tools/vendor` and `tests/e2e/node_modules`. None of this ships.
+
+Releasing works as for the other Honeill plugins: bump `Version:` and `Stable tag:`, add the changelog entry, push to `main`, then `wp-release`. The release workflow runs the same checks as CI. After releasing, confirm the version appears on WordPress.org.
 
 ## Security
 

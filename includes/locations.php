@@ -26,7 +26,9 @@ function honeill_city_register_locations() {
         ),
         'public' => false,
         'show_ui' => true,
-        'show_in_menu' => false, // a tab on Settings → Honeill Visitor Country Detection, not a menu item of its own
+        // A tab on Settings → Honeill Visitor Country Detection. Editors can't open that screen, so they get a menu item.
+        'show_in_menu' => !current_user_can('manage_options'),
+        'menu_icon' => 'dashicons-location-alt',
         'supports' => array('title', 'page-attributes'),
         'map_meta_cap' => true,
         'capability_type' => 'page',
@@ -46,23 +48,26 @@ function honeill_city_locations_tab_redirect() {
     }
 }
 
-/** On the Locations screens, keep Settings → Honeill Visitor Country Detection highlighted. */
+/** On the Locations screens, keep Settings → Honeill Visitor Country Detection highlighted, for whoever has that menu. */
 add_filter('parent_file', 'honeill_city_locations_parent');
 function honeill_city_locations_parent($parent_file) {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-    return $screen && $screen->post_type === 'honeill_city_loc' ? 'options-general.php' : $parent_file;
+    return $screen && $screen->post_type === 'honeill_city_loc' && current_user_can('manage_options') ? 'options-general.php' : $parent_file;
 }
 add_filter('submenu_file', 'honeill_city_locations_submenu');
 function honeill_city_locations_submenu($submenu_file) {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-    return $screen && $screen->post_type === 'honeill_city_loc' ? 'honeill-visitor-country-detection' : $submenu_file;
+    return $screen && $screen->post_type === 'honeill_city_loc' && current_user_can('manage_options') ? 'honeill-visitor-country-detection' : $submenu_file;
 }
 
 /** The same tabs as Visitor Country Detection's screen, above the list (printed once, where the list shows its views). */
 add_filter('views_edit-honeill_city_loc', 'honeill_city_locations_nav');
 function honeill_city_locations_nav($views) {
+    if (!current_user_can('manage_options')) {
+        return $views; // the other tabs aren't theirs to open
+    }
     $base = admin_url('options-general.php?page=honeill-visitor-country-detection');
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Visitor location settings', 'honeill-visitor-city-detection') . '">';
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill Visitor Country Detection sections', 'honeill-visitor-city-detection') . '">';
     foreach (honeill_vcd_settings_tabs() as $slug => $label) {
         $current = $slug === 'locations';
         $url = $current ? admin_url('edit.php?post_type=honeill_city_loc') : ($slug === 'settings' ? $base : add_query_arg('tab', $slug, $base));
@@ -111,10 +116,10 @@ function honeill_city_location_fields($post) {
     };
     echo '<table class="form-table" role="presentation">';
     echo '<tr><th scope="row"><label for="honeill-city-address">' . esc_html__('Address', 'honeill-visitor-city-detection') . '</label></th><td><textarea id="honeill-city-address" name="honeill_city_address" rows="3" class="large-text">' . esc_textarea($value('address')) . '</textarea></td></tr>';
-    echo '<tr><th scope="row"><label for="honeill-city-url">' . esc_html__('Link (optional)', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-url" name="honeill_city_url" type="url" class="large-text" value="' . esc_attr($value('url')) . '"></td></tr>';
-    echo '<tr><th scope="row"><label for="honeill-city-lat">' . esc_html__('Latitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lat" name="honeill_city_latitude" type="number" step="any" min="-90" max="90" required value="' . esc_attr($value('latitude')) . '"></td></tr>';
-    echo '<tr><th scope="row"><label for="honeill-city-lng">' . esc_html__('Longitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lng" name="honeill_city_longitude" type="number" step="any" min="-180" max="180" required value="' . esc_attr($value('longitude')) . '">';
-    echo '<p class="description">' . wp_kses_post(sprintf(
+    echo '<tr><th scope="row"><label for="honeill-city-url">' . esc_html__('Link (optional)', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-url" name="honeill_city_url" type="url" class="large-text" aria-describedby="honeill-city-url-help" value="' . esc_attr($value('url')) . '"><p class="description" id="honeill-city-url-help">' . esc_html__('A page about this location, starting with https://', 'honeill-visitor-city-detection') . '</p></td></tr>';
+    echo '<tr><th scope="row"><label for="honeill-city-lat">' . esc_html__('Latitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lat" name="honeill_city_latitude" type="number" class="regular-text" step="any" min="-90" max="90" required aria-describedby="honeill-city-coordinates-help" value="' . esc_attr($value('latitude')) . '"></td></tr>';
+    echo '<tr><th scope="row"><label for="honeill-city-lng">' . esc_html__('Longitude', 'honeill-visitor-city-detection') . '</label></th><td><input id="honeill-city-lng" name="honeill_city_longitude" type="number" class="regular-text" step="any" min="-180" max="180" required aria-describedby="honeill-city-coordinates-help" value="' . esc_attr($value('longitude')) . '">';
+    echo '<p class="description" id="honeill-city-coordinates-help">' . wp_kses_post(sprintf(
         /* translators: %s: link to OpenStreetMap. */
         __('To find them, search for the address on %s, right-click the spot and choose "Show address"; the coordinates are the two numbers shown.', 'honeill-visitor-city-detection'),
         '<a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap<span class="screen-reader-text"> ' . esc_html__('(opens in a new tab)', 'honeill-visitor-city-detection') . '</span></a>'

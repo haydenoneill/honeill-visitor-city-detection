@@ -42,6 +42,9 @@ check( 'nearest is claimed when the gap is bigger than the accuracy radius', () 
 check( 'nearest is not claimed when the position is too vague to tell', () => {
 	assert.equal( nearest( Object.assign( {}, newcastle, { radius_km: 100 } ), stores ).certain, false );
 } );
+check( 'nearest is not claimed when the accuracy is unknown (Cloudflare)', () => {
+	assert.equal( nearest( Object.assign( {}, newcastle, { radius_km: null } ), stores ).certain, false );
+} );
 check( 'no coordinates, no sorting', () => assert.equal( nearest( { country: 'GB' }, stores ), null ) );
 
 check( 'an unknown visitor is not remembered for the visit', () => {

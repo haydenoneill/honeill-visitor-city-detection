@@ -59,32 +59,26 @@ final class Honeill_City_CLI
     }
 
     /**
-     * Show recent log entries, or empty the log.
+     * Show the add-on's diagnostics, or empty them.
      *
      * ## OPTIONS
      *
      * [<action>]
-     * : "clear" empties the log.
+     * : "clear" empties the diagnostics.
      *
      * [--limit=<limit>]
      * : How many entries. Default 50.
      *
+     * [--format=<format>]
+     * : table, json or csv. Default table.
+     *
+     * @alias diagnostics
      * @param array<int,string>    $args
      * @param array<string,string> $assoc
      */
     public function log($args, $assoc): void
     {
-        if (($args[0] ?? '') === 'clear') {
-            Honeill_City_Logger::clear();
-            WP_CLI::success('Log cleared.');
-            return;
-        }
-        $names = array(1 => 'error', 2 => 'warning', 3 => 'info', 4 => 'debug');
-        $rows = array();
-        foreach (Honeill_City_Logger::entries(Honeill_City_Logger::DEBUG, max(1, (int) ($assoc['limit'] ?? 50))) as $row) {
-            $rows[] = array('time' => $row->logged_at, 'level' => $names[(int) $row->level] ?? '', 'code' => $row->code, 'message' => $row->message, 'context' => $row->context);
-        }
-        WP_CLI\Utils\format_items($assoc['format'] ?? 'table', $rows, array('time', 'level', 'code', 'message', 'context'));
+        Honeill_City_Logger::cli($args, $assoc);
     }
 }
 

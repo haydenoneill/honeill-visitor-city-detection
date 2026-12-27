@@ -144,7 +144,11 @@ function honeill_city_lookup($ip) {
     try {
         $record = $reader->get($ip);
     } catch (\Throwable $e) {
-        Honeill_City_Logger::warning('lookup_failed', __('An address couldn\'t be looked up in the database.', 'honeill-visitor-city-detection'), array('exception' => $e->getMessage())); // never the address
+        // A damaged database fails every lookup, so at most one entry an hour. MaxMind's reader names the address in some messages: it is taken out.
+        if (!get_transient('honeill_city_lookup_failed')) {
+            set_transient('honeill_city_lookup_failed', 1, HOUR_IN_SECONDS);
+            Honeill_City_Logger::warning('lookup_failed', __('An address couldn\'t be looked up in the database.', 'honeill-visitor-city-detection'), array('exception' => str_replace((string) $ip, '[IP address]', $e->getMessage())));
+        }
         return honeill_city_empty();
     }
     return honeill_city_from_record($record, honeill_city_language());

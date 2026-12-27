@@ -4,7 +4,7 @@ Tags: geolocation, city, geotargeting, nearest location, maxmind
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ An add-on for [Honeill Visitor Country Detection](https://wordpress.org/plugins/
 * **Show for location block** (and `[honeill_location]` shortcode): show or hide content for visitors in chosen countries, regions or cities. For example, a Scottish offer only for Scotland, or a UK delivery message hidden from everyone else. Countries use two-letter codes (GB or UK for the United Kingdom).
 * **Nearest location block:** add your branches, stores or offices on the **Locations** tab (Settings → Honeill Visitor Country Detection), and visitors see the list with the closest first.
 * **Works with page caching.** Pages are the same for everyone; the visitor's browser asks for their own location once per visit, so a cache never shows one visitor's city to another.
-* **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates always come with their accuracy radius, and the Nearest location block says "near you" rather than "nearest" when it can't really tell.
+* **Honest about accuracy.** IP location is accurate to an area, from a few kilometres to hundreds, never a street. Coordinates come with their accuracy radius (Cloudflare gives none), and the Nearest location block marks no location as nearest when it can't really tell.
 * **Analytics (optional, off by default):** when a labelled Show for location block is shown, a `vcd_location_variant_shown` event goes to your tag manager's data layer with the label only, never the location. With a consent plugin that supports the WP Consent API, it's only sent with consent to statistics.
 * **One settings screen.** Everything lives on a City tab under Settings → Honeill Visitor Country Detection, and its log sits on the same Diagnostics tab.
 * **A log** of lookup problems, with adjustable detail, a Site Health check, and its own section on the Help tab.
@@ -29,6 +29,8 @@ Deactivating the plugin switches Visitor Country Detection back to the smaller C
 **An example**
 
 A bakery chain with four shops adds each one on the Locations tab and puts a Nearest location block on its home page: a visitor in Durham sees the Durham shop first. A "Free delivery in Tyne and Wear" banner sits inside a Show for location block, so only people there see it.
+
+This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com. This plugin is an independent project and is not affiliated with, endorsed, or sponsored by MaxMind, Inc. GeoIP and GeoLite2 are trademarks of MaxMind, Inc.
 
 **Disclaimer:** This plugin is free software, provided as is and with no warranty, as its GPL licence says. Locations come from IP address databases and are approximate, so don't rely on them alone for legal or compliance decisions. Try it on a staging site first and keep current backups. To the extent the law allows, the author accepts no liability for any loss or damage from using it.
 
@@ -51,10 +53,10 @@ This plugin doesn't connect to MaxMind itself: Honeill Visitor Country Detection
 
 Optional usage statistics:
 
-* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author.
-* **Only if you opt in.** Nothing is sent until an administrator clicks "Allow" on the one-time notice on this plugin's own settings screen, or turns it on there. It is off by default and can be turned off at any time.
-* **When it connects:** once shortly after you opt in, then once a week. When you opt out or delete the plugin, it asks for your site's data to be erased, and keeps asking for up to a day if the request fails; anything not erased that way is deleted automatically after 12 months without a report.
-* **What is sent:** the plugin name and version, a random ID created for your site, your site address, WordPress/PHP/database versions, site language, whether it is a multisite, the number of users, published posts, published pages and media items, the web server type (for example Apache or nginx, without its version), the active theme's name and the PHP memory limit. Your site address can identify you or your business, so it is treated as personal data; no content, passwords or anything about your visitors is sent.
+* **Service:** Honeill plugin usage statistics (`https://plugin-telemetry.haydenoneill.co.uk/api/v1/report` and `/api/v1/forget`), run by the plugin's author, Hayden O'Neill.
+* **Only if you opt in.** Honeill Visitor City Detection sends nothing until an administrator clicks "Allow" on the one-time notice (or turns it on in the plugin settings). It is off by default and can be turned off at any time.
+* **When it connects:** shortly after you opt in, again about an hour later, then once a week, and when you change what you share. When you opt out, it asks for what it sent about your site to be erased, and keeps asking for up to a day if the request fails; when you delete the plugin, it asks once. Anything not erased that way is deleted automatically after 12 months without a report.
+* **What is sent:** the plugin name and version, a random ID created for your site, WordPress/PHP/database versions, site language, whether it is a multisite, whether it is a test site (a staging or local copy), the number of published posts and media items, the web server type (for example Apache or nginx, without its version) and the PHP memory limit. Your site's address is not sent, and neither is any content, password or information about your users or visitors. Like every request, it comes from your server's IP address, which is not stored with the report; the company that hosts the service may keep it in its request logs.
 * **Feature counts, only with a separate yes (asked as its own question after you allow usage statistics):** how many locations the site has, whether the Show for location and Nearest location blocks and the shortcode are used, whether the City database is installed and Cloudflare's location is used, and roughly how many visitors were located in the past week. That last figure is a sampled count kept as daily totals for 8 days; no IP address, location or visitor detail is ever stored or sent.
 * **Privacy policy:** https://plugin-telemetry.haydenoneill.co.uk/privacy?utm_source=honeill-visitor-city-detection&utm_medium=wordpress-org&utm_campaign=usage-statistics
 * **Terms of use:** https://plugin-telemetry.haydenoneill.co.uk/terms?utm_source=honeill-visitor-city-detection&utm_medium=wordpress-org&utm_campaign=usage-statistics
@@ -91,6 +93,10 @@ No. Every version is in the page so that caching works; the browser just shows t
 
 No. MaxMind's licence doesn't allow identifying a household or person, and the plugin only ever uses a visitor's location to choose content for that same visitor.
 
+= Does it store anything in the visitor's browser? =
+
+One thing, on pages with one of the blocks or the shortcode: the location it worked out is kept in that browser's session storage until the tab is closed, so the blocks don't ask again on every page. No cookie is set and nothing else is stored. Depending on where your visitors are and how you use their location, your cookie notice or consent tool may need to cover this. The plugin can't decide that for you.
+
 = How much disk space does it need? =
 
 About 65 MB for the City database, compared with about 10 MB for the Country one. Visitor Country Detection checks there's room before downloading, and keeps the Country database if the download fails.
@@ -112,6 +118,18 @@ On the Help tab under Settings → Honeill Visitor Country Detection, which cove
 
 == Changelog ==
 
+= 0.2.2 =
+* Fixed: with Cloudflare's visitor location headers switched on, the Nearest location block marked one location as nearest even though Cloudflare doesn't say how accurate a position is. It now sorts them by distance and marks none.
+* Fixed: editors may add and change locations, but had no way to find them, because the Locations tab is on a screen only administrators can open. They now have Locations in the menu, without the tabs they can't use.
+* A Show for location block with a country's name instead of its two-letter code says that it matches nobody. It used to say "Only shown to visitors in: United Kingdom", and nobody saw it.
+* The suggested privacy policy text says that the visitor's browser keeps the approximate location until the tab is closed, and how to change it for a site that uses Cloudflare's headers.
+* If the City database can't be read, the log now gets one entry an hour about it instead of one for every visitor, and MaxMind's error message is kept without the address that was looked up.
+* Fixed: on a multisite network, only the main site's log was cleaned up. Entries on every other site now go after 30 days too.
+* The readme now credits MaxMind's data, and says what the blocks keep in the visitor's browser.
+* Usage statistics (only if you allowed them) hold less: your site's address, the theme's name and the numbers of users and pages are no longer sent, and those already stored have been deleted. Instead of the address they say whether it is a test site. The question names the plugin's author, and opening "What is sent and why" no longer tells that page which site you came from.
+* The Diagnostics tab is now the same in every Honeill plugin: entries can be filtered by level, "Clear log" is called "Clear diagnostics", and "Copy for support" is there before anything has been recorded. `wp honeill-city diagnostics` does the same as `wp honeill-city log`.
+* After you turn usage statistics on or off, the page says at the top what holds now, and screen readers hear it.
+
 = 0.2.1 =
 * The External services section now links to the terms of use as well as the privacy policy, and a short disclaimer is added to the description. Links to the usage statistics pages say which plugin they came from. No other changes.
 
@@ -122,6 +140,9 @@ On the Help tab under Settings → Honeill Visitor Country Detection, which cove
 * Initial release: city, region, postcode, approximate area and time zone from MaxMind GeoLite2 City or Cloudflare's headers; Show for location block and shortcode; Nearest location block with a Locations list; filters, REST endpoint and WP-CLI; optional consent-aware analytics events; log and Site Health check; its own section on the Help tab.
 
 == Upgrade Notice ==
+
+= 0.2.2 =
+A quieter log if the City database can't be read: one entry an hour instead of one for every visitor. With Cloudflare's location headers on, no location is marked as nearest unless there is only one.
 
 = 0.2.1 =
 Readme and link updates only. Nothing else changes.

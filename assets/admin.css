@@ -19,6 +19,25 @@
     width: 12em;
 }
 
+/* Diagnostics tab, and any wide table: the same rules in every Honeill plugin apart from the prefix. */
+.honeill-city-scroll {
+    overflow-x: auto;
+}
+
+.honeill-city-scroll:focus {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
+}
+
+.honeill-city-log-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 16px;
+}
+
 .honeill-city-log-context {
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }

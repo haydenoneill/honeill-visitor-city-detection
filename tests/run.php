@@ -12,7 +12,7 @@ define('DAY_IN_SECONDS', 86400);
 $GLOBALS['options'] = array('honeill_city_log_db' => '1');
 $GLOBALS['filters'] = array();
 $GLOBALS['shortcodes'] = array();
-function add_action(...$a) {}
+function add_action($hook, $cb = null) { $GLOBALS['actions'][$hook][] = $cb; }
 function add_filter($hook, $cb) { $GLOBALS['filters'][$hook][] = $cb; }
 function remove_filter($hook, $cb) { $GLOBALS['filters'][$hook] = array_values(array_filter($GLOBALS['filters'][$hook] ?? array(), function ($c) use ($cb) { return $c !== $cb; })); }
 function apply_filters($hook, $value, ...$args) { foreach ($GLOBALS['filters'][$hook] ?? array() as $cb) { $value = $cb($value, ...$args); } return $value; }
@@ -45,6 +45,9 @@ final class Fake_City_WPDB
 {
     public $posts = 'wp_posts';
     public $content = array();
+    public $prefix = 'wp_';
+    public $rows = array();
+    public function insert($table, $data) { $this->rows[] = $data; return 1; }
     public function esc_like($s) { return addcslashes($s, '_%\\'); }
     public function prepare($query, ...$args) { return array($query, $args); }
     public function get_var($prepared)
@@ -64,7 +67,11 @@ $GLOBALS['wpdb'] = new Fake_City_WPDB();
 function honeill_vcd_settings_tabs() { return apply_filters('honeill_vcd_settings_tabs', array()); }
 function honeill_vcd_installed_edition() { return $GLOBALS['installed'] ?? 'GeoLite2-City'; }
 function honeill_vcd_db_path() { return $GLOBALS['db_path'] ?? __FILE__; } // readable unless a test points it elsewhere
-function honeill_vcd_reader() { return false; }
+function honeill_vcd_reader() { return $GLOBALS['reader'] ?? false; }
+function get_transient($k) { return $GLOBALS['transients'][$k][0] ?? false; }
+function set_transient($k, $v, $seconds = 0) { $GLOBALS['transients'][$k] = array($v, $seconds); return true; }
+function sanitize_key($s) { return preg_replace('/[^a-z0-9_\-]/', '', strtolower((string) $s)); }
+function wp_json_encode($v) { return json_encode($v); }
 function honeill_vcd_check_edition() {}
 function honeill_vcd_client_ip() { return $GLOBALS['client_ip'] ?? ''; }
 function honeill_vcd_resolve() { return array('ip' => '', 'cloudflare' => !empty($GLOBALS['cloudflare_hop'])); }
@@ -104,6 +111,22 @@ check('a country-only record gives nulls, not errors', honeill_city_from_record(
 check('a non-record gives nulls', honeill_city_from_record(null), honeill_city_empty());
 $odd = honeill_city_from_record(array('subdivisions' => array(array('iso_code' => '<script>')), 'location' => array('time_zone' => '../../etc', 'latitude' => 'x', 'longitude' => 1)), 'en');
 check('malformed codes, time zones and coordinates are dropped', array($odd['region_code'], $odd['time_zone'], $odd['latitude']), array(null, null, null));
+
+// --- A database whose records can't be read: MaxMind's C extension names the address in its message. ---
+$GLOBALS['reader'] = new class {
+    public function get($ip) { throw new RuntimeException('Error looking up ' . $ip . '. The MaxMind DB file\'s search tree is corrupt'); }
+};
+$entry = '{"exception":"Error looking up [IP address]. The MaxMind DB file\'s search tree is corrupt"}';
+$found = array(honeill_city_lookup('81.2.69.160'), honeill_city_lookup('81.2.69.160'), honeill_city_lookup('2001:db8::1'));
+check('a lookup that fails gives nulls', $found, array_fill(0, 3, honeill_city_empty()));
+check('and is logged once, without the address', array_column($GLOBALS['wpdb']->rows, 'context'), array($entry));
+check('for an hour', $GLOBALS['transients'] ?? array(), array('honeill_city_lookup_failed' => array(1, HOUR_IN_SECONDS)));
+unset($GLOBALS['transients']);
+honeill_city_lookup('2001:db8::1');
+check('and again after it, if lookups still fail', array_column($GLOBALS['wpdb']->rows, 'context'), array($entry, $entry));
+check('uninstalling clears the marker that limits it', strpos((string) file_get_contents(dirname(__DIR__) . '/uninstall.php'), "delete_transient(\$prefix . '_lookup_failed')") !== false, true);
+unset($GLOBALS['reader'], $GLOBALS['transients']);
+check('the log is cleaned up by an event WordPress books on every site of a network, not only by the main site\'s licence check', in_array(array('Honeill_City_Logger', 'prune'), $GLOBALS['actions']['wp_privacy_delete_old_export_files'] ?? array(), true), true);
 
 $GLOBALS['locale'] = 'pt_BR';
 check('pt_BR maps to MaxMind\'s pt-BR', honeill_city_language(), 'pt-BR');
@@ -220,8 +243,11 @@ unset($GLOBALS['can'], $GLOBALS['screen']);
 // The one-time upgrade has its own stand-ins, so it runs in its own process
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/upgrade.php'), $upgrade_failed);
 $failures += $upgrade_failed ? 1 : 0;
-passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/telemetry.php'), $telemetry_failed);
-$failures += $telemetry_failed ? 1 : 0;
+// So have the checks of what every Honeill plugin shares
+foreach (array('telemetry', 'logger', 'uninstall') as $shared) {
+    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/' . $shared . '.php'), $shared_failed);
+    $failures += $shared_failed ? 1 : 0;
+}
 
 echo $failures ? "\n{$failures} check(s) failed.\n" : "\nAll checks passed.\n";
 exit($failures ? 1 : 0);

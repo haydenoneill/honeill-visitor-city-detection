@@ -44,8 +44,8 @@
 
 	/**
 	 * Locations sorted by distance. "certain" is false when the visitor's position is too vague to
-	 * tell the nearest two apart (their gap is smaller than the accuracy radius), so the page should
-	 * say "near you" rather than "nearest".
+	 * tell the nearest two apart: their gap is smaller than the accuracy radius, or no radius is known,
+	 * as with Cloudflare's headers. No location is then marked as nearest.
 	 */
 	function nearest( visitor, locations ) {
 		if ( typeof visitor.latitude !== 'number' || typeof visitor.longitude !== 'number' ) {
@@ -56,7 +56,7 @@
 		} ).sort( function ( a, b ) {
 			return a.km - b.km;
 		} );
-		var radius = typeof visitor.radius_km === 'number' ? visitor.radius_km : 0;
+		var radius = typeof visitor.radius_km === 'number' ? visitor.radius_km : Infinity;
 		var certain = sorted.length < 2 || sorted[ 1 ].km - sorted[ 0 ].km > radius;
 		return { order: sorted, certain: certain };
 	}

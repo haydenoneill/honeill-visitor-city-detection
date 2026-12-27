@@ -13,9 +13,9 @@ function honeill_city_privacy_policy() {
     if (!function_exists('wp_add_privacy_policy_content')) {
         return;
     }
-    $content = '<p class="privacy-policy-tutorial">' . esc_html__('Honeill Visitor City Detection works out a visitor\'s approximate city, region, partial postcode, area and time zone from their IP address, on your own server (or from Cloudflare\'s location headers, if you turned that on). The result is accurate to an area, sometimes a few kilometres across and sometimes hundreds, never to a street or household. Nothing is stored about visitors; with a persistent object cache the result is kept for up to 10 minutes under a scrambled key. The visitor\'s browser also keeps it for the rest of their visit (session storage) so blocks don\'t ask again on every page. If you turned on analytics events, the label of the location-based content shown is sent to your tag manager, subject to your cookie consent setup.', 'honeill-visitor-city-detection') . '</p>'
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('Honeill Visitor City Detection works out a visitor\'s approximate city, region, partial postcode, area and time zone from their IP address, on your own server (or from Cloudflare\'s location headers, if you turned that on). The result is accurate to an area, sometimes a few kilometres across and sometimes hundreds, never to a street or household. Nothing is stored about visitors; with a persistent object cache the result is kept for up to 10 minutes under a scrambled key. The visitor\'s browser also keeps it for the rest of their visit (session storage) so blocks don\'t ask again on every page; your cookie notice or consent tool may need to cover that. If you turned on Cloudflare\'s location headers, change the last sentence below to say that Cloudflare works the location out. If you turned on analytics events, the label of the location-based content shown is sent to your tag manager, subject to your cookie consent setup.', 'honeill-visitor-city-detection') . '</p>'
         . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-visitor-city-detection') . ' </strong>'
-        . esc_html__('When you visit this site, we use your IP address to work out your approximate location (for example your town or region), so we can show you relevant content such as your nearest branch. This happens on our own server: your IP address and location are not stored for this purpose or shared with anyone. The lookup uses GeoLite2 data created by MaxMind.', 'honeill-visitor-city-detection') . '</p>';
+        . esc_html__('When you visit a page that shows content for your area, we use your IP address to work out your approximate location (for example your town or region), so we can show you relevant content such as your nearest branch. We don\'t keep your IP address for this or pass it to anyone. Your browser keeps the approximate location until you close the tab (session storage), so that it isn\'t worked out again on every page. The lookup happens on our own server and uses GeoLite2 data created by MaxMind, available from https://www.maxmind.com.', 'honeill-visitor-city-detection') . '</p>';
     wp_add_privacy_policy_content(__('Honeill Visitor City Detection', 'honeill-visitor-city-detection'), wp_kses_post($content));
 }
 
@@ -45,7 +45,7 @@ function honeill_city_set_notice($type, $message) {
 add_action('admin_post_honeill_city_save', 'honeill_city_handle_save');
 function honeill_city_handle_save() {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
+        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'), '', array('response' => 403));
     }
     check_admin_referer('honeill_city_save');
     update_option('honeill_city_cloudflare', empty($_POST['cloudflare']) ? '0' : '1', true);
@@ -58,7 +58,7 @@ function honeill_city_handle_save() {
 add_action('admin_post_honeill_city_lookup', 'honeill_city_handle_lookup');
 function honeill_city_handle_lookup() {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
+        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'), '', array('response' => 403));
     }
     check_admin_referer('honeill_city_lookup');
     $ip = isset($_POST['ip']) ? trim(sanitize_text_field(wp_unslash($_POST['ip']))) : '';
@@ -76,16 +76,10 @@ function honeill_city_handle_lookup() {
 add_action('admin_post_honeill_city_log', 'honeill_city_handle_log');
 function honeill_city_handle_log() {
     if (!current_user_can('manage_options')) {
-        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'));
+        wp_die(esc_html__('You do not have permission to do this.', 'honeill-visitor-city-detection'), '', array('response' => 403));
     }
     check_admin_referer('honeill_city_log');
-    if (isset($_POST['clear'])) {
-        Honeill_City_Logger::clear();
-        honeill_city_set_notice('success', __('Log cleared.', 'honeill-visitor-city-detection'));
-    } else {
-        Honeill_City_Logger::set_level(isset($_POST['level']) ? absint($_POST['level']) : Honeill_City_Logger::WARNING);
-        honeill_city_set_notice('success', __('Logging level saved.', 'honeill-visitor-city-detection'));
-    }
+    honeill_city_set_notice('success', Honeill_City_Logger::save());
     wp_safe_redirect(admin_url('options-general.php?page=honeill-visitor-country-detection&tab=logs#honeill-city-log'));
     exit;
 }
@@ -148,7 +142,7 @@ function honeill_city_settings_page() {
     } else {
         echo '<div class="notice notice-warning inline"><p>' . wp_kses_post(sprintf(
             /* translators: %s: link to the Settings tab. */
-            __('The City database isn\'t installed yet. It downloads in the background once a MaxMind licence key is set on the <a href="%s">Settings tab</a>; check there for any download error.', 'honeill-visitor-city-detection'),
+            __('The City database isn\'t installed yet. Once a MaxMind licence key is saved on the <a href="%s">Settings tab</a> it downloads in the background, usually within a few minutes: open this page again to see. If it doesn\'t arrive, the Settings tab says why.', 'honeill-visitor-city-detection'),
             esc_url($country_settings)
         )) . ' <a href="' . esc_url(honeill_vcd_help_url('troubleshooting')) . '">' . esc_html__('More help with this', 'honeill-visitor-city-detection') . '</a></p></div>';
     }
@@ -209,52 +203,11 @@ function honeill_city_logs_tab() {
         delete_transient('honeill_city_notice_' . get_current_user_id());
         printf('<div class="notice notice-%s inline"><p>%s</p></div>', esc_attr($notice['type']), esc_html($notice['msg']));
     }
-    $level = Honeill_City_Logger::level();
-    $setting = get_option('honeill_city_log_level', array());
-    $names = array(1 => __('Error', 'honeill-visitor-city-detection'), 2 => __('Warning', 'honeill-visitor-city-detection'), 3 => __('Info', 'honeill-visitor-city-detection'), 4 => __('Debug', 'honeill-visitor-city-detection'));
-
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
-    honeill_city_nonce_field('honeill_city_log');
-    echo '<input type="hidden" name="action" value="honeill_city_log">';
-    echo '<table class="form-table" role="presentation"><tr><th scope="row"><label for="honeill-city-log-level">' . esc_html__('What to record', 'honeill-visitor-city-detection') . '</label></th><td><select id="honeill-city-log-level" name="level">';
-    foreach (Honeill_City_Logger::levels() as $value => $label) {
-        echo '<option value="' . esc_attr((string) $value) . '"' . selected($level, $value, false) . '>' . esc_html($label) . '</option>';
-    }
-    echo '</select>';
-    if ($level === Honeill_City_Logger::DEBUG && !empty($setting['until'])) {
-        /* translators: %s: date and time. */
-        echo '<p class="description">' . esc_html(sprintf(__('Debug logging switches itself off at %s.', 'honeill-visitor-city-detection'), wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $setting['until']))) . '</p>';
-    } else {
-        echo '<p class="description">' . esc_html__('Entries are kept for 30 days (at most 1,000). IP addresses are never recorded. Database downloads are in the log above.', 'honeill-visitor-city-detection') . '</p>';
-    }
-    echo '</td></tr></table>';
-    submit_button(__('Save', 'honeill-visitor-city-detection'), 'primary', 'submit', false, array('id' => 'honeill-city-log-save'));
-    echo '</form>';
-
-    $entries = Honeill_City_Logger::entries(Honeill_City_Logger::DEBUG, 200);
-    echo '<h3>' . esc_html__('Recent city entries', 'honeill-visitor-city-detection') . '</h3>';
-    if (!$entries) {
-        echo '<p>' . esc_html__('Nothing has been logged yet. Lookup problems will appear here.', 'honeill-visitor-city-detection') . '</p>';
-        return;
-    }
-    echo '<table class="widefat striped"><caption class="screen-reader-text">' . esc_html__('Log entries, newest first', 'honeill-visitor-city-detection') . '</caption><thead><tr><th scope="col">' . esc_html__('Time', 'honeill-visitor-city-detection') . '</th><th scope="col">' . esc_html__('Level', 'honeill-visitor-city-detection') . '</th><th scope="col">' . esc_html__('Message', 'honeill-visitor-city-detection') . '</th></tr></thead><tbody>';
-    foreach ($entries as $row) {
-        $time = strtotime($row->logged_at . ' UTC');
-        echo '<tr><td>' . esc_html(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $time ? $time : 0)) . '</td><td>' . esc_html($names[(int) $row->level] ?? '') . '</td><td>' . esc_html($row->message) . ' <code>' . esc_html($row->code) . '</code>';
-        if ($row->context !== '[]' && $row->context !== '') {
-            echo '<details><summary>' . esc_html__('Details', 'honeill-visitor-city-detection') . '</summary><pre class="honeill-city-log-context">' . esc_html((string) wp_json_encode(json_decode($row->context, true), JSON_PRETTY_PRINT)) . '</pre></details>';
-        }
-        echo '</td></tr>';
-    }
-    echo '</tbody></table>';
-
-    echo '<h3>' . esc_html__('Copy for support', 'honeill-visitor-city-detection') . '</h3>';
-    echo '<p><label for="honeill-city-log-export">' . esc_html__('The log as plain text, with secrets already removed.', 'honeill-visitor-city-detection') . '</label></p>';
-    echo '<textarea id="honeill-city-log-export" class="large-text code" rows="8" readonly>' . esc_textarea('Honeill Visitor City Detection ' . HONEILL_CITY_VERSION . ', WordPress ' . get_bloginfo('version') . ', PHP ' . PHP_VERSION . "\n" . Honeill_City_Logger::export()) . '</textarea>';
-    echo '<div class="honeill-vcd-actions"><button type="button" class="button" data-copy="honeill-city-log-export">' . esc_html__('Copy to clipboard', 'honeill-visitor-city-detection') . '</button><span role="status" class="honeill-vcd-copied"></span>';
-    echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" data-confirm="' . esc_attr__('Delete every log entry?', 'honeill-visitor-city-detection') . '">';
-    honeill_city_nonce_field('honeill_city_log');
-    echo '<input type="hidden" name="action" value="honeill_city_log"><input type="hidden" name="clear" value="1">';
-    submit_button(__('Clear log', 'honeill-visitor-city-detection'), 'delete', 'submit', false, array('id' => 'honeill-city-log-clear'));
-    echo '</form></div>';
+    Honeill_City_Logger::screen(array(
+        'action' => 'honeill_city_log',
+        'about' => __('Visitors whose location couldn\'t be looked up in the City database, and why. Downloads of the database are in the log above.', 'honeill-visitor-city-detection'),
+        'never' => __('IP addresses are never recorded.', 'honeill-visitor-city-detection'),
+        'help' => honeill_vcd_help_url('troubleshooting'),
+        'below' => true,
+    ));
 }

@@ -1,7 +1,7 @@
 # Honeill Visitor City Detection: requirements
 
-- **Stage:** Released (0.2.0) · **Requirements approved:** 2026-12-11 · **Last updated:** 2026-12-23
-- **Decision:** [workspace ADR 0012](https://github.com/haydenoneill/personal-workspace/blob/main/docs/decisions/0012-plugin-suite-expansion-and-standard.md) · **Standard:** [WordPress plugin standard](https://github.com/haydenoneill/personal-workspace/blob/main/docs/wordpress-plugin-standard.md)
+- **Stage:** Released (0.2.2) · **Requirements approved:** 2026-12-11 · **Last updated:** 2026-12-23
+- **Decision:** workspace ADR 0012 · **Standard:** WordPress plugin standard
 - **Slug:** `honeill-visitor-city-detection` · [WordPress.org](https://wordpress.org/plugins/honeill-visitor-city-detection/)
 
 ## Problem

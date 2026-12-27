@@ -14,9 +14,22 @@
 				};
 			};
 			var where = [ a.countries, a.regions, a.cities ].filter( Boolean ).join( ' · ' );
-			var summary = where
+			// More than two characters is a name, not a code, and matches nobody.
+			var names = a.countries.split( ',' ).map( function ( country ) {
+				return country.trim();
+			} ).filter( function ( country ) {
+				return country && ! /^[a-z]{1,2}$/i.test( country );
+			} );
+			var wrong = names.length
+				? i18n.sprintf(
+					/* translators: %s: what was typed under Countries, with commas between them. */
+					__( 'This matches nobody: %s. Under Countries, use two-letter codes such as GB, IE or FR.', 'honeill-visitor-city-detection' ),
+					names.join( ', ' )
+				)
+				: '';
+			var summary = wrong || ( where
 				? ( a.mode === 'hide' ? __( 'Hidden from visitors in: ', 'honeill-visitor-city-detection' ) : __( 'Only shown to visitors in: ', 'honeill-visitor-city-detection' ) ) + where
-				: __( 'Choose where in the block settings. Until then, everyone sees this.', 'honeill-visitor-city-detection' );
+				: __( 'Choose where in the block settings. Until then, everyone sees this.', 'honeill-visitor-city-detection' ) );
 
 			return el(
 				'div',
@@ -39,7 +52,7 @@
 						} ),
 						el( components.TextControl, {
 							label: __( 'Countries', 'honeill-visitor-city-detection' ),
-							help: __( 'Two-letter codes, comma separated, e.g. GB, IE (UK works too)', 'honeill-visitor-city-detection' ),
+							help: wrong || __( 'Two-letter codes, comma separated, e.g. GB, IE (UK works too)', 'honeill-visitor-city-detection' ),
 							value: a.countries,
 							onChange: set( 'countries' ),
 							__nextHasNoMarginBottom: true,
