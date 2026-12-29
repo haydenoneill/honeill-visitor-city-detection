@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name: Honeill Visitor City Detection
- * Description: Adds city, region, postcode, approximate coordinates and time zone to Honeill Visitor Country Detection, with a Show for location block and a Nearest location block that both work with page caching.
- * Version: 0.2.2
+ * Plugin Name: HONeill Visitor City Detection
+ * Description: Adds city, region, postcode, approximate coordinates and time zone to HONeill Visitor Country Detection, with a Show for location block and a Nearest location block that both work with page caching.
+ * Version: 0.2.3
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -13,7 +13,7 @@
  *
  * This product includes GeoLite2 Data created by MaxMind, available from https://www.maxmind.com.
  *
- * Honeill Visitor City Detection is free software: you can redistribute it and/or modify
+ * HONeill Visitor City Detection is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by the Free
  * Software Foundation, either version 2 of the License, or (at your option) any
  * later version. It is distributed in the hope that it will be useful, but WITHOUT
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_CITY_VERSION = '0.2.2';
+const HONEILL_CITY_VERSION = '0.2.3';
 const HONEILL_CITY_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';
@@ -45,6 +45,9 @@ function honeill_city_ready() {
 
 add_action('plugins_loaded', 'honeill_city_boot');
 function honeill_city_boot() {
+    // Without Visitor Country Detection nobody's place is known, which is what blocks and the shortcode then show.
+    require_once __DIR__ . '/includes/locations.php';
+    require_once __DIR__ . '/includes/blocks.php';
     if (!honeill_city_ready()) {
         add_action('admin_notices', 'honeill_city_requires_notice');
         add_action('network_admin_notices', 'honeill_city_requires_notice');
@@ -52,8 +55,6 @@ function honeill_city_boot() {
     }
     add_filter('honeill_vcd_edition', 'honeill_city_edition');
     require_once __DIR__ . '/includes/lookup.php';
-    require_once __DIR__ . '/includes/locations.php';
-    require_once __DIR__ . '/includes/blocks.php';
     require_once __DIR__ . '/includes/help.php';
     add_action('honeill_vcd_licence_check', array('Honeill_City_Logger', 'prune'));
     add_action('wp_privacy_delete_old_export_files', array('Honeill_City_Logger', 'prune')); // hourly, and WordPress books it on every site: on a network only the main site has the licence check, and every site has a log
@@ -76,7 +77,7 @@ function honeill_city_requires_notice() {
     if (!$screen || !in_array($screen->id, $screens, true) || !current_user_can('activate_plugins')) {
         return;
     }
-    echo '<div class="notice notice-error"><p>' . esc_html__('Honeill Visitor City Detection needs Honeill Visitor Country Detection 1.10.0 or later. Update or activate it under Plugins, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div>';
+    echo '<div class="notice notice-error"><p>' . esc_html__('HONeill Visitor City Detection needs HONeill Visitor Country Detection 1.10.0 or later. Update or activate it under Plugins, then city detection starts automatically.', 'honeill-visitor-city-detection') . '</p></div>';
 }
 
 /** Ask Visitor Country Detection for MaxMind's City database (it has the same country data, plus city fields). */

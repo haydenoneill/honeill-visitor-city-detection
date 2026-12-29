@@ -1,5 +1,5 @@
 /*
- * Honeill Visitor City Detection: front end.
+ * HONeill Visitor City Detection: front end.
  * Pages may be cached, so the server never decides who sees what. This script asks the REST
  * endpoint where the visitor is (once per visit), then shows or hides "Show for location" blocks
  * and sorts "Nearest location" lists. Without JavaScript, "show" blocks stay hidden, "hide" blocks

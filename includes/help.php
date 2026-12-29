@@ -1,6 +1,6 @@
 <?php
 /**
- * Help for the City add-on, added to the Help tab of Honeill Visitor Country Detection's settings
+ * Help for the City add-on, added to the Help tab of HONeill Visitor Country Detection's settings
  * screen: the two plugins share one screen, so they share one Help tab. Uses Visitor Country
  * Detection's own help helpers (honeill_vcd_help_steps(), _terms() and _code()).
  */
@@ -15,7 +15,7 @@ add_filter('honeill_vcd_help_sections', 'honeill_city_help_sections');
  * @return array<string,array{title:string,html:string}>
  */
 function honeill_city_help_sections($sections) {
-    $heading = '<h3>' . esc_html__('City add-on (Honeill Visitor City Detection)', 'honeill-visitor-city-detection') . '</h3>';
+    $heading = '<h3>' . esc_html__('City add-on (HONeill Visitor City Detection)', 'honeill-visitor-city-detection') . '</h3>';
     $add = array();
 
     $add['start'] = '<p>' . esc_html__('The add-on works out the visitor\'s city, region, postcode area and time zone as well, and adds two blocks that use them. It needs nothing set up beyond the steps above.', 'honeill-visitor-city-detection') . '</p>'

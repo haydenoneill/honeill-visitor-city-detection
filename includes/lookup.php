@@ -156,15 +156,36 @@ function honeill_city_lookup($ip) {
 
 /**
  * Everything known about the current visitor. Uses Visitor Country Detection's IP handling, its
- * salted cache key and, when enabled, Cloudflare's location headers instead of the database.
+ * salted cache key and, when enabled, Cloudflare's location headers instead of the database. Like
+ * the country it is remembered for the rest of the request from `init` on: until then the theme may
+ * still name a proxy to trust, and the two would not agree.
  *
  * @return array<string,mixed>
  */
 function honeill_city_visitor() {
     static $visitor = null;
+    static $counted = false;
     if ($visitor !== null) {
         return $visitor;
     }
+    $visitor = honeill_city_empty(); // what a callback gets if it asks in turn, as a site that picks its language by the visitor's region does
+    $looked_up = false;
+    $answer = honeill_city_find_visitor($looked_up);
+    if ($looked_up && !$counted) {
+        $counted = true; // however often it is asked before it is remembered
+        honeill_city_count_lookup();
+    }
+    $visitor = did_action('init') ? $answer : null;
+    return $answer;
+}
+
+/**
+ * The answer of honeill_city_visitor(), worked out now.
+ *
+ * @param bool $looked_up Set to true when that took more than reading the cache.
+ * @return array<string,mixed>
+ */
+function honeill_city_find_visitor(&$looked_up) {
     $visitor = honeill_city_empty();
     if (!function_exists('honeill_vcd_client_ip')) {
         return $visitor;
@@ -172,9 +193,8 @@ function honeill_city_visitor() {
 
     $from_cf = honeill_city_from_cloudflare_now();
     if ($from_cf !== null) {
-        $visitor = $from_cf;
-        honeill_city_count_lookup();
-        return $visitor;
+        $looked_up = true;
+        return $from_cf;
     }
 
     $ip = honeill_vcd_client_ip();
@@ -184,11 +204,10 @@ function honeill_city_visitor() {
     $key = wp_hash($ip, 'nonce');
     $cached = wp_cache_get($key, 'honeill_city');
     if (is_array($cached) && array_keys($cached) === array_keys($visitor)) {
-        $visitor = $cached;
-        return $visitor;
+        return $cached;
     }
     $visitor = honeill_city_lookup($ip);
-    honeill_city_count_lookup();
+    $looked_up = true;
     if (!honeill_city_db_ready()) {
         return $visitor; // no City database yet (or only the Country one): don't cache "no city"
     }

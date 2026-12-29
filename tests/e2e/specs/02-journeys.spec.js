@@ -1,4 +1,4 @@
-// What people do with Honeill Visitor City Detection, from its readme: its database arrives through Visitor Country
+// What people do with HONeill Visitor City Detection, from its readme: its database arrives through Visitor Country
 // Detection, a site owner looks an address up and saves the options, an editor adds locations and puts the blocks on
 // a page, and visitors in different places each see their own version of it. Then the same site without Visitor
 // Country Detection. This file is this plugin's own; the other specs are shared. It runs before them, so the screens
@@ -92,7 +92,7 @@ test( 'an editor adds locations, and one without coordinates is marked as not sh
 		await page.fill( '#honeill-city-lat', latitude );
 		await page.fill( '#honeill-city-lng', longitude );
 		await page.click( '#publish' );
-		await expect( page.locator( '#message' ) ).toBeVisible();
+		await expect( page.locator( '#message' ) ).toContainText( 'Location published.' );
 	}
 	wp( 'post', 'create', '--post_type=honeill_city_loc', '--post_title=New shop', '--post_status=publish' );
 
@@ -211,15 +211,26 @@ test.describe( 'without Visitor Country Detection', () => {
 
 	/** The add-on says what it needs, where that can be acted on, and the site carries on. */
 	async function standsAside( page ) {
-		const notice = page.locator( '.notice-error', { hasText: 'needs Honeill Visitor Country Detection 1.10.0 or later' } );
+		const notice = page.locator( '.notice-error', { hasText: 'needs HONeill Visitor Country Detection 1.10.0 or later' } );
 		await page.goto( '/wp-admin/plugins.php' );
 		await expect( notice ).toBeVisible();
 		await page.goto( '/wp-admin/' );
 		await expect( notice ).toHaveCount( 0 );
 		expect( wp( 'eval', 'echo honeill_city_site_health()["status"];' ) ).toBe( 'critical' );
 		expect( ( await page.request.get( rest ) ).status() ).toBe( 404 );
+		// Visitors get what somebody whose place isn't known gets: nothing meant for one place, and no shortcode as text.
 		expect( ( await page.goto( address ) ).status() ).toBe( 200 );
 		await expect( page.getByText( 'Everyone else', { exact: true } ) ).toBeVisible();
+		await expect( page.getByText( 'Scottish offer', { exact: true } ) ).toBeHidden();
+		await expect( page.getByText( 'Local offer', { exact: true } ) ).toBeHidden();
+		await expect( page.locator( 'body' ) ).not.toContainText( 'honeill_location' );
+		await expect( page.locator( '.honeill-city-nearest li' ) ).toHaveCount( 2 );
+
+		// The tab that led to the locations has gone with the screen it was on, so they are in the menu.
+		await page.goto( '/wp-admin/' );
+		await page.locator( '#adminmenu' ).getByRole( 'link', { name: 'Locations' } ).first().click();
+		await expect( page.locator( 'h1' ) ).toHaveText( 'Locations' );
+		await expect( page.locator( '.nav-tab' ) ).toHaveCount( 0 );
 	}
 
 	test.beforeEach( async ( { page } ) => {

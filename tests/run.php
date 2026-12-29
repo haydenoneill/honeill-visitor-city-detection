@@ -26,13 +26,20 @@ function esc_html__($s) { return esc_html($s); }
 function sanitize_text_field($s) { return trim(strip_tags((string) $s)); }
 function wp_unslash($s) { return $s; }
 function get_option($k, $d = false) { return $GLOBALS['options'][$k] ?? $d; }
-function get_locale() { return $GLOBALS['locale'] ?? 'en_GB'; }
+function get_locale()
+{
+    if (!empty($GLOBALS['language_by_region'])) { // a site that chooses its language by where the visitor is
+        $GLOBALS['region_then'] = apply_filters('honeill_city_region_code', '');
+    }
+    return $GLOBALS['locale'] ?? 'en_GB';
+}
 function wp_enqueue_script($h) { $GLOBALS['enqueued'][] = $h; }
 function wp_enqueue_style($h) { $GLOBALS['styles'][] = $h; }
 function shortcode_atts($defaults, $atts) { return array_merge($defaults, array_intersect_key((array) $atts, $defaults)); }
 function do_shortcode($s) { return $s; }
 function register_rest_route($ns, $route, $args) { $GLOBALS['routes'][] = $ns . $route; }
 function wp_hash($s) { return hash('sha256', 'salt' . $s); }
+function did_action($hook) { return (int) ($GLOBALS['begun'] ?? true); } // WordPress has started, except where a check says it hasn't yet
 function wp_cache_get() { return false; }
 function current_user_can() { return $GLOBALS['can'] ?? true; }
 function get_current_screen() { return ($GLOBALS['screen'] ?? '') === '' ? null : (object) array('id' => $GLOBALS['screen']); }
@@ -80,6 +87,26 @@ function honeill_vcd_resolve() { return array('ip' => '', 'cloudflare' => !empty
 $GLOBALS['options']['honeill_city_version'] = preg_match('/^ \* Version: (\S+)$/m', (string) file_get_contents(dirname(__DIR__) . '/honeill-visitor-city-detection.php'), $m) ? $m[1] : '';
 require dirname(__DIR__) . '/honeill-visitor-city-detection.php';
 honeill_city_boot();
+if (defined('HONEILL_EARLY_ONLY')) { // run again in a process of its own, as nothing has been remembered there yet
+    $ask = static function () { return apply_filters('honeill_city_city', ''); };
+    $GLOBALS['options'] += array('honeill_city_cloudflare' => '1', 'honeill_city_telemetry' => 'yes', 'honeill_city_telemetry_counts' => 'yes');
+    $GLOBALS['rand'] = 1;
+    $GLOBALS['begun'] = false;
+    $_SERVER['HTTP_CF_IPCITY'] = 'Glasgow';
+    $seen = array('plugins loaded' => $ask());
+    $GLOBALS['cloudflare_hop'] = true; // the theme has loaded, and names the site's load balancer
+    $seen['theme loaded'] = $ask();
+    $GLOBALS['cloudflare_hop'] = false; // a visitor who is looked up in the database, on a site that asks again meanwhile
+    $GLOBALS['client_ip'] = '81.2.69.160';
+    $GLOBALS['language_by_region'] = true;
+    $GLOBALS['reader'] = new class { public function get($ip) { return array('city' => array('names' => array('en' => 'London')), 'subdivisions' => array(array('iso_code' => 'ENG'))); } };
+    $seen['asked in turn'] = array($ask(), $GLOBALS['region_then'] ?? null);
+    $GLOBALS['cloudflare_hop'] = true;
+    $GLOBALS['begun'] = true;
+    $seen['later'] = $ask();
+    echo json_encode($seen + array('counted' => array_values(get_option('honeill_city_lookups', array()))));
+    exit;
+}
 
 $failures = 0;
 function check(string $name, $actual, $expected): void
@@ -172,6 +199,12 @@ $GLOBALS['cloudflare_hop'] = true;
 check('and used with both', honeill_city_from_cloudflare_now()['city'] ?? null, 'Glasgow');
 unset($_SERVER['HTTP_CF_IPCITY'], $GLOBALS['options']['honeill_city_cloudflare'], $GLOBALS['cloudflare_hop']);
 
+// --- Asked before WordPress has started, by a plugin and then by a theme that names its proxy, and asked while it is worked out. ---
+$seen = json_decode((string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d memory_limit=64M -r ' . escapeshellarg('define("HONEILL_EARLY_ONLY", 1); require ' . var_export(__FILE__, true) . ';')), true);
+check('until WordPress has started the city is worked out afresh each time, so naming the proxy counts', array($seen['plugins loaded'] ?? null, $seen['theme loaded'] ?? null, $seen['later'] ?? null), array('', 'Glasgow', 'Glasgow'));
+check('a site that chooses its language by the visitor\'s region, and so asks while the answer is worked out, gets "unknown" and then the city', $seen['asked in turn'] ?? null, array('London', ''));
+check('and it is one visitor, however often it was asked', $seen['counted'] ?? null, array(20));
+
 // --- Feature counts: sampled lookups, only with the site's yes, and totals only. ---------------------
 honeill_city_count_lookup();
 check('a lookup writes nothing unless the site shares feature counts', get_option('honeill_city_lookups', 'none'), 'none');
@@ -243,7 +276,7 @@ unset($GLOBALS['can'], $GLOBALS['screen']);
 // The one-time upgrade has its own stand-ins, so it runs in its own process
 passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/upgrade.php'), $upgrade_failed);
 $failures += $upgrade_failed ? 1 : 0;
-// So have the checks of what every Honeill plugin shares
+// So have the checks of what every HONeill plugin shares
 foreach (array('telemetry', 'logger', 'uninstall') as $shared) {
     passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/' . $shared . '.php'), $shared_failed);
     $failures += $shared_failed ? 1 : 0;

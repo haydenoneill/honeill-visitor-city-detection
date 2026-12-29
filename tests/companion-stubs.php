@@ -1,6 +1,6 @@
 <?php
 /**
- * The functions of Honeill Visitor Country Detection that this add-on calls, declared so that PHPStan can check how
+ * The functions of HONeill Visitor Country Detection that this add-on calls, declared so that PHPStan can check how
  * they are called (tests/tools/phpstan.php reads this file). Signatures only: nothing runs it, and it never ships.
  */
 

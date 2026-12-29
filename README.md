@@ -1,6 +1,6 @@
-# Honeill Visitor City Detection
+# HONeill Visitor City Detection
 
-An add-on for [Honeill Visitor Country Detection](https://github.com/haydenoneill/honeill-visitor-country-detection) that adds city, region, postcode, approximate area and time zone, plus two blocks that work with page caching: **Show for location** and **Nearest location**.
+An add-on for [HONeill Visitor Country Detection](https://github.com/haydenoneill/honeill-visitor-country-detection) that adds city, region, postcode, approximate area and time zone, plus two blocks that work with page caching: **Show for location** and **Nearest location**.
 
 [![WordPress.org](https://img.shields.io/wordpress/plugin/v/honeill-visitor-city-detection?label=WordPress.org)](https://wordpress.org/plugins/honeill-visitor-city-detection/)
 ![Requires WordPress 6.5+](https://img.shields.io/badge/WordPress-6.5%2B-21759b)
@@ -9,7 +9,7 @@ An add-on for [Honeill Visitor Country Detection](https://github.com/haydenoneil
 
 **Install it from WordPress.org:** <https://wordpress.org/plugins/honeill-visitor-city-detection/>
 
-This file is for developers. Site owners: the WordPress.org description and FAQs are in [`readme.txt`](readme.txt), and the add-on has its own sections on the **Help** tab under **Settings → Honeill Visitor Country Detection**. How the add-on is put together is in [`docs/architecture.md`](docs/architecture.md).
+This file is for developers. Site owners: the WordPress.org description and FAQs are in [`readme.txt`](readme.txt), and the add-on has its own sections on the **Help** tab under **Settings → HONeill Visitor Country Detection**. How the add-on is put together is in [`docs/architecture.md`](docs/architecture.md).
 
 ## What it does
 
@@ -71,18 +71,18 @@ Matching rules: every field a rule sets must match (country **and** region **and
 
 ## Naming and layout
 
-Every Honeill plugin follows the same standard (workspace `docs/wordpress-plugin-standard.md` §8):
+Every HONeill plugin follows the same standard (workspace `docs/wordpress-plugin-standard.md` §8):
 
 - **One prefix:** `honeill_city_` for functions, options, transients, hooks and nonce and admin-post actions; `Honeill_City_` / `HONEILL_CITY_` for classes and constants; `honeill-city-` for CSS classes, HTML ids and script and style handles; `honeillCity` in JavaScript. Names that are URLs or stored content keep the slug or their existing form: the folder and main file, the text domain, the REST namespace (`honeill-visitor-city-detection`), the block names (`honeill-city/…`), the shortcode (`honeill_location`), the post type (`honeill_city_loc`, meta `_honeill_city_…`) and `wp honeill-city`.
 - **Only Visitor Country Detection's public names are used:** its `honeill_vcd_` filters, actions and functions, including `honeill_vcd_help_sections` and the help helpers for this add-on's part of the Help tab.
 - **Stored names** from before the short prefix (`honeill_visitor_city_detection_…`) are moved once per site by `includes/upgrade.php`, and `uninstall.php` removes both.
-- **Layout:** a short main file, then prefixed functions with one file per area in `includes/`; the blocks in `blocks/`; front-end and admin CSS and JS in `assets/`. `includes/logger.php`, `includes/telemetry.php`, `includes/uninstall.php` and `includes/upgrade.php` are shared across the Honeill plugins and differ only in the prefix (and, for the upgrade, its list of names).
+- **Layout:** a short main file, then prefixed functions with one file per area in `includes/`; the blocks in `blocks/`; front-end and admin CSS and JS in `assets/`. `includes/logger.php`, `includes/telemetry.php`, `includes/uninstall.php` and `includes/upgrade.php` are shared across the HONeill plugins and differ only in the prefix (and, for the upgrade, its list of names).
 
 The file-by-file map is in [`docs/architecture.md`](docs/architecture.md).
 
 ## Diagnostics
 
-The add-on's log is a section of Visitor Country Detection's Diagnostics tab, from the shared Honeill logger (`includes/logger.php`, table `{prefix}honeill_city_log`): errors and warnings by default, such as an address that couldn't be looked up, and debug detail that switches itself off after 24 hours. Entries are kept for 30 days (at most 1,000) and never contain an IP address or a location. Site Health reports a City database that hasn't been downloaded, a Visitor Country Detection too old to work with, and errors from the last 24 hours.
+The add-on's log is a section of Visitor Country Detection's Diagnostics tab, from the shared HONeill logger (`includes/logger.php`, table `{prefix}honeill_city_log`): errors and warnings by default, such as an address that couldn't be looked up, and debug detail that switches itself off after 24 hours. Entries are kept for 30 days (at most 1,000) and never contain an IP address or a location. Site Health reports a City database that hasn't been downloaded, a Visitor Country Detection too old to work with, and errors from the last 24 hours.
 
 ## Privacy
 
@@ -103,7 +103,7 @@ Off by default, and nothing is sent until an administrator says yes. Then, once 
 
 `tests/check.sh --quick` leaves the browser tests out, and `tests/check.sh --help` lists the checks. It needs Git, PHP 7.4 or newer, Composer and Node (22.12 or newer for the browser tests); the browser tests also need pnpm, and a MySQL or MariaDB server that is running. They look for it at `127.0.0.1:3306` and sign in as `root` with no password unless `WP_DB_HOST`, `WP_DB_USER` and `WP_DB_PASSWORD` say otherwise, build a throwaway WordPress in `~/.cache/honeill-e2e`, and use a database of their own. The first run installs the pinned tools into `tests/tools/vendor` and `tests/e2e/node_modules`. None of this ships.
 
-Releasing works as for the other Honeill plugins: bump `Version:` and `Stable tag:`, add the changelog entry, push to `main`, then `wp-release`. The release workflow runs the same checks as CI. After releasing, confirm the version appears on WordPress.org.
+Releasing works as for the other HONeill plugins: bump `Version:` and `Stable tag:`, add the changelog entry, push to `main`, then `wp-release`. The release workflow runs the same checks as CI. After releasing, confirm the version appears on WordPress.org.
 
 ## Security
 
@@ -112,3 +112,5 @@ Please report a vulnerability privately: see [SECURITY.md](SECURITY.md).
 ## Licence
 
 GPLv2 or later. See [LICENSE](LICENSE). This product includes GeoLite2 Data created by MaxMind, available from <https://www.maxmind.com>. It is not affiliated with MaxMind, Inc.
+
+You're free to change it and pass it on. If you publish a changed copy, please give it a name of its own, and take out the usage statistics (`includes/telemetry.php`) or point them at a service and a privacy policy of your own: as they are, they come to me.

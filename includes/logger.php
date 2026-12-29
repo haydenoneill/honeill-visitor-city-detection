@@ -1,8 +1,8 @@
 <?php
 /**
- * Activity and error log for Honeill Visitor City Detection.
+ * Activity and error log for HONeill Visitor City Detection.
  *
- * Shared across the Honeill plugins: each copy differs only in the plugin's prefix (class name,
+ * Shared across the HONeill plugins: each copy differs only in the plugin's prefix (class name,
  * PREFIX, ids and CSS classes, and the two filter names in prune(), written out in full so
  * WordPress's Plugin Check can see them), its name and the text domain. Entries go to the plugin's
  * own database table, never to a file (files under uploads can be publicly readable on misconfigured
@@ -288,7 +288,7 @@ final class Honeill_City_Logger
 
         self::heading(__('Copy for support', 'honeill-visitor-city-detection'), $below);
         echo '<p><label for="honeill-city-log-export">' . esc_html__('The versions and the diagnostics as plain text, with secrets already removed.', 'honeill-visitor-city-detection') . '</label></p>';
-        echo '<textarea id="honeill-city-log-export" class="large-text code" rows="8" readonly>' . esc_textarea('Honeill Visitor City Detection ' . HONEILL_CITY_VERSION . ', WordPress ' . get_bloginfo('version') . ', PHP ' . PHP_VERSION . ($tab['system'] ?? '') . "\n" . ($log === '' ? 'Nothing recorded.' : $log)) . '</textarea>';
+        echo '<textarea id="honeill-city-log-export" class="large-text code" rows="8" readonly>' . esc_textarea('HONeill Visitor City Detection ' . HONEILL_CITY_VERSION . ', WordPress ' . get_bloginfo('version') . ', PHP ' . PHP_VERSION . ($tab['system'] ?? '') . "\n" . ($log === '' ? 'Nothing recorded.' : $log)) . '</textarea>';
         echo '<div class="honeill-city-log-actions"><button type="button" class="button" id="honeill-city-log-copy" data-copied="' . esc_attr__('Copied.', 'honeill-visitor-city-detection') . '">' . esc_html__('Copy to clipboard', 'honeill-visitor-city-detection') . '</button><span role="status"></span>';
         wp_register_script('honeill-city-log', false, array(), HONEILL_CITY_VERSION, true);
         wp_enqueue_script('honeill-city-log');
@@ -318,7 +318,7 @@ final class Honeill_City_Logger
         echo '</form>';
 
         $names = array(self::ERROR => __('Error', 'honeill-visitor-city-detection'), self::WARNING => __('Warning', 'honeill-visitor-city-detection'), self::INFO => __('Info', 'honeill-visitor-city-detection'), self::DEBUG => __('Debug', 'honeill-visitor-city-detection'));
-        echo '<div class="honeill-city-scroll" role="region" tabindex="0" aria-label="' . esc_attr__('Honeill Visitor City Detection diagnostics', 'honeill-visitor-city-detection') . '"><table class="widefat striped"><caption class="screen-reader-text">' . esc_html__('Diagnostic entries, newest first', 'honeill-visitor-city-detection') . '</caption>';
+        echo '<div class="honeill-city-scroll" role="region" tabindex="0" aria-label="' . esc_attr__('HONeill Visitor City Detection diagnostics', 'honeill-visitor-city-detection') . '"><table class="widefat striped"><caption class="screen-reader-text">' . esc_html__('Diagnostic entries, newest first', 'honeill-visitor-city-detection') . '</caption>';
         echo '<thead><tr><th scope="col">' . esc_html__('Time', 'honeill-visitor-city-detection') . '</th><th scope="col">' . esc_html__('Level', 'honeill-visitor-city-detection') . '</th><th scope="col">' . esc_html__('Message', 'honeill-visitor-city-detection') . '</th></tr></thead><tbody>';
         $entries = self::entries($show, 200);
         if (!$entries) {
@@ -339,12 +339,36 @@ final class Honeill_City_Logger
     {
         // phpcs:disable WordPress.Security.NonceVerification.Missing -- the caller has checked it
         if (isset($_POST['clear'])) {
+            self::ask_first(__('Delete every diagnostic entry? Nothing else is deleted.', 'honeill-visitor-city-detection'));
             self::clear();
             return __('Diagnostics cleared.', 'honeill-visitor-city-detection');
         }
         self::set_level(isset($_POST['level']) ? absint($_POST['level']) : self::WARNING);
         // phpcs:enable WordPress.Security.NonceVerification.Missing
         return __('Logging level saved.', 'honeill-visitor-city-detection');
+    }
+
+    /**
+     * For what can't be undone: whatever comes after this runs once $question has been answered. The page's script asks
+     * it and adds "asked" to the form. Where that script hasn't run, it is asked here, on a page of its own that sends
+     * the same form again. Only to be called once the capability and the nonce are checked.
+     */
+    public static function ask_first(string $question): void
+    {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- the caller has checked it
+        if (isset($_POST['asked'])) {
+            return;
+        }
+        $page = '<h1>' . esc_html__('Are you sure?', 'honeill-visitor-city-detection') . '</h1><p>' . esc_html($question) . '</p><form method="post">';
+        foreach (wp_unslash($_POST) as $name => $values) {
+            foreach ((array) $values as $value) {
+                $page .= '<input type="hidden" name="' . esc_attr($name . (is_array($values) ? '[]' : '')) . '" value="' . esc_attr($value) . '">';
+            }
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+        $page .= '<p><button type="submit" class="button" name="asked" value="1">' . esc_html__('Yes, go ahead', 'honeill-visitor-city-detection') . '</button> <a class="button" href="' . esc_url(wp_get_referer() ?: admin_url()) . '">' . esc_html__('Cancel', 'honeill-visitor-city-detection') . '</a></p></form>';
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- every part is escaped where it is put in
+        wp_die($page, esc_html__('Are you sure?', 'honeill-visitor-city-detection'), array('response' => 200));
     }
 
     /**
@@ -379,7 +403,7 @@ final class Honeill_City_Logger
         if ($errors > 0) {
             $result['status'] = 'recommended';
             /* translators: %d: number of problems. */
-            $result['label'] = sprintf(_n('Honeill Visitor City Detection had %d problem in the last 24 hours', 'Honeill Visitor City Detection had %d problems in the last 24 hours', $errors, 'honeill-visitor-city-detection'), $errors);
+            $result['label'] = sprintf(_n('HONeill Visitor City Detection had %d problem in the last 24 hours', 'HONeill Visitor City Detection had %d problems in the last 24 hours', $errors, 'honeill-visitor-city-detection'), $errors);
             $result['description'] = '<p>' . esc_html__('The Diagnostics tab says what happened and what to do.', 'honeill-visitor-city-detection') . '</p>';
             $result['actions'] = '<p><a href="' . esc_url($diagnostics_url) . '">' . esc_html__('Open Diagnostics', 'honeill-visitor-city-detection') . '</a></p>';
         }

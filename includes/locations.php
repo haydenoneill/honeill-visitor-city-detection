@@ -26,8 +26,7 @@ function honeill_city_register_locations() {
         ),
         'public' => false,
         'show_ui' => true,
-        // A tab on Settings → Honeill Visitor Country Detection. Editors can't open that screen, so they get a menu item.
-        'show_in_menu' => !current_user_can('manage_options'),
+        'show_in_menu' => !honeill_city_locations_on_tab(),
         'menu_icon' => 'dashicons-location-alt',
         'supports' => array('title', 'page-attributes'),
         'map_meta_cap' => true,
@@ -36,6 +35,11 @@ function honeill_city_register_locations() {
     foreach (array('address' => 'string', 'url' => 'string', 'latitude' => 'number', 'longitude' => 'number') as $key => $type) {
         register_post_meta('honeill_city_loc', '_honeill_city_' . $key, array('type' => $type, 'single' => true, 'show_in_rest' => false));
     }
+}
+
+/** Locations are a tab on Settings → HONeill Visitor Country Detection. Whoever can't open that screen, and everyone while it's missing, gets a menu item. */
+function honeill_city_locations_on_tab() {
+    return honeill_city_ready() && current_user_can('manage_options');
 }
 
 /** The Locations tab on Visitor Country Detection's screen opens the list. */
@@ -48,26 +52,26 @@ function honeill_city_locations_tab_redirect() {
     }
 }
 
-/** On the Locations screens, keep Settings → Honeill Visitor Country Detection highlighted, for whoever has that menu. */
+/** On the Locations screens, keep Settings → HONeill Visitor Country Detection highlighted, for whoever has that menu. */
 add_filter('parent_file', 'honeill_city_locations_parent');
 function honeill_city_locations_parent($parent_file) {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-    return $screen && $screen->post_type === 'honeill_city_loc' && current_user_can('manage_options') ? 'options-general.php' : $parent_file;
+    return $screen && $screen->post_type === 'honeill_city_loc' && honeill_city_locations_on_tab() ? 'options-general.php' : $parent_file;
 }
 add_filter('submenu_file', 'honeill_city_locations_submenu');
 function honeill_city_locations_submenu($submenu_file) {
     $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-    return $screen && $screen->post_type === 'honeill_city_loc' && current_user_can('manage_options') ? 'honeill-visitor-country-detection' : $submenu_file;
+    return $screen && $screen->post_type === 'honeill_city_loc' && honeill_city_locations_on_tab() ? 'honeill-visitor-country-detection' : $submenu_file;
 }
 
 /** The same tabs as Visitor Country Detection's screen, above the list (printed once, where the list shows its views). */
 add_filter('views_edit-honeill_city_loc', 'honeill_city_locations_nav');
 function honeill_city_locations_nav($views) {
-    if (!current_user_can('manage_options')) {
+    if (!honeill_city_locations_on_tab()) {
         return $views; // the other tabs aren't theirs to open
     }
     $base = admin_url('options-general.php?page=honeill-visitor-country-detection');
-    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('Honeill Visitor Country Detection sections', 'honeill-visitor-city-detection') . '">';
+    echo '<nav class="nav-tab-wrapper" aria-label="' . esc_attr__('HONeill Visitor Country Detection sections', 'honeill-visitor-city-detection') . '">';
     foreach (honeill_vcd_settings_tabs() as $slug => $label) {
         $current = $slug === 'locations';
         $url = $current ? admin_url('edit.php?post_type=honeill_city_loc') : ($slug === 'settings' ? $base : add_query_arg('tab', $slug, $base));
@@ -102,6 +106,38 @@ function honeill_city_location_column($column, $post_id) {
             ? esc_html(sprintf('%.4f, %.4f', (float) $lat, (float) $lng))
             : '<strong>' . esc_html__('Missing: not shown to visitors', 'honeill-visitor-city-detection') . '</strong>';
     }
+}
+
+add_filter('post_updated_messages', 'honeill_city_updated_messages');
+function honeill_city_updated_messages($messages) {
+    $messages['honeill_city_loc'] = array(
+        0 => '',
+        1 => __('Location updated.', 'honeill-visitor-city-detection'),
+        4 => __('Location updated.', 'honeill-visitor-city-detection'),
+        6 => __('Location published.', 'honeill-visitor-city-detection'),
+        7 => __('Location saved.', 'honeill-visitor-city-detection'),
+        8 => __('Location submitted for review.', 'honeill-visitor-city-detection'),
+        9 => __('Location scheduled.', 'honeill-visitor-city-detection'),
+        10 => __('Location draft updated.', 'honeill-visitor-city-detection'),
+    );
+    return $messages;
+}
+
+add_filter('bulk_post_updated_messages', 'honeill_city_bulk_messages', 10, 2);
+function honeill_city_bulk_messages($messages, $counts) {
+    $messages['honeill_city_loc'] = array(
+        /* translators: %s: number of locations. */
+        'updated' => _n('%s location updated.', '%s locations updated.', $counts['updated'], 'honeill-visitor-city-detection'),
+        /* translators: %s: number of locations. */
+        'locked' => _n('%s location not updated, somebody is editing it.', '%s locations not updated, somebody is editing them.', $counts['locked'], 'honeill-visitor-city-detection'),
+        /* translators: %s: number of locations. */
+        'deleted' => _n('%s location permanently deleted.', '%s locations permanently deleted.', $counts['deleted'], 'honeill-visitor-city-detection'),
+        /* translators: %s: number of locations. */
+        'trashed' => _n('%s location moved to the bin.', '%s locations moved to the bin.', $counts['trashed'], 'honeill-visitor-city-detection'),
+        /* translators: %s: number of locations. */
+        'untrashed' => _n('%s location restored from the bin.', '%s locations restored from the bin.', $counts['untrashed'], 'honeill-visitor-city-detection'),
+    );
+    return $messages;
 }
 
 add_action('add_meta_boxes_honeill_city_loc', 'honeill_city_location_box');

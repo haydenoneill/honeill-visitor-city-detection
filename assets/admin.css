@@ -1,4 +1,4 @@
-/* Honeill Visitor City Detection: the City tab on Honeill Visitor Country Detection's settings screen. */
+/* HONeill Visitor City Detection: the City tab on HONeill Visitor Country Detection's settings screen. */
 .honeill-city-inline {
     display: flex;
     flex-wrap: wrap;
@@ -19,7 +19,7 @@
     width: 12em;
 }
 
-/* Diagnostics tab, and any wide table: the same rules in every Honeill plugin apart from the prefix. */
+/* Diagnostics tab, and any wide table: the same rules in every HONeill plugin apart from the prefix. */
 .honeill-city-scroll {
     overflow-x: auto;
 }

@@ -1,6 +1,6 @@
 <?php
 /**
- * The City tab and log section on Honeill Visitor Country Detection's settings screen, their forms,
+ * The City tab and log section on HONeill Visitor Country Detection's settings screen, their forms,
  * and the suggested privacy policy text.
  */
 
@@ -13,10 +13,10 @@ function honeill_city_privacy_policy() {
     if (!function_exists('wp_add_privacy_policy_content')) {
         return;
     }
-    $content = '<p class="privacy-policy-tutorial">' . esc_html__('Honeill Visitor City Detection works out a visitor\'s approximate city, region, partial postcode, area and time zone from their IP address, on your own server (or from Cloudflare\'s location headers, if you turned that on). The result is accurate to an area, sometimes a few kilometres across and sometimes hundreds, never to a street or household. Nothing is stored about visitors; with a persistent object cache the result is kept for up to 10 minutes under a scrambled key. The visitor\'s browser also keeps it for the rest of their visit (session storage) so blocks don\'t ask again on every page; your cookie notice or consent tool may need to cover that. If you turned on Cloudflare\'s location headers, change the last sentence below to say that Cloudflare works the location out. If you turned on analytics events, the label of the location-based content shown is sent to your tag manager, subject to your cookie consent setup.', 'honeill-visitor-city-detection') . '</p>'
+    $content = '<p class="privacy-policy-tutorial">' . esc_html__('HONeill Visitor City Detection works out a visitor\'s approximate city, region, partial postcode, area and time zone from their IP address, on your own server (or from Cloudflare\'s location headers, if you turned that on). The result is accurate to an area, sometimes a few kilometres across and sometimes hundreds, never to a street or household. Nothing is stored about visitors; with a persistent object cache the result is kept for up to 10 minutes under a scrambled key. The visitor\'s browser also keeps it for the rest of their visit (session storage) so blocks don\'t ask again on every page; your cookie notice or consent tool may need to cover that. If you turned on Cloudflare\'s location headers, change the last sentence below to say that Cloudflare works the location out. If you turned on analytics events, the label of the location-based content shown is sent to your tag manager, subject to your cookie consent setup.', 'honeill-visitor-city-detection') . '</p>'
         . '<p><strong class="privacy-policy-tutorial">' . esc_html__('Suggested text:', 'honeill-visitor-city-detection') . ' </strong>'
         . esc_html__('When you visit a page that shows content for your area, we use your IP address to work out your approximate location (for example your town or region), so we can show you relevant content such as your nearest branch. We don\'t keep your IP address for this or pass it to anyone. Your browser keeps the approximate location until you close the tab (session storage), so that it isn\'t worked out again on every page. The lookup happens on our own server and uses GeoLite2 data created by MaxMind, available from https://www.maxmind.com.', 'honeill-visitor-city-detection') . '</p>';
-    wp_add_privacy_policy_content(__('Honeill Visitor City Detection', 'honeill-visitor-city-detection'), wp_kses_post($content));
+    wp_add_privacy_policy_content(__('HONeill Visitor City Detection', 'honeill-visitor-city-detection'), wp_kses_post($content));
 }
 
 function honeill_city_settings_url() {

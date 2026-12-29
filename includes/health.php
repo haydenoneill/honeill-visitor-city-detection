@@ -21,7 +21,7 @@ function honeill_city_site_health() {
     $result = array(
         'label' => __('City detection is working', 'honeill-visitor-city-detection'),
         'status' => 'good',
-        'badge' => array('label' => __('Honeill Visitor City Detection', 'honeill-visitor-city-detection'), 'color' => 'blue'),
+        'badge' => array('label' => __('HONeill Visitor City Detection', 'honeill-visitor-city-detection'), 'color' => 'blue'),
         'description' => '<p>' . esc_html__('The City database is installed, so visitors\' approximate city, region and area can be detected.', 'honeill-visitor-city-detection') . '</p>',
         'actions' => '<p><a href="' . esc_url(honeill_city_settings_url()) . '">' . esc_html__('Open the city detection settings', 'honeill-visitor-city-detection') . '</a></p>',
         'test' => 'honeill_city',
@@ -29,7 +29,7 @@ function honeill_city_site_health() {
     if (!honeill_city_ready()) {
         $result['status'] = 'critical';
         $result['label'] = __('City detection needs Visitor Country Detection 1.10.0 or later', 'honeill-visitor-city-detection');
-        $result['description'] = '<p>' . esc_html__('Update or activate Honeill Visitor Country Detection.', 'honeill-visitor-city-detection') . '</p>';
+        $result['description'] = '<p>' . esc_html__('Update or activate HONeill Visitor Country Detection.', 'honeill-visitor-city-detection') . '</p>';
     } elseif (!honeill_city_db_ready()) {
         $result['status'] = 'recommended';
         $result['label'] = __('The City database hasn\'t been downloaded yet', 'honeill-visitor-city-detection');
