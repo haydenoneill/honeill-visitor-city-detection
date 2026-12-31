@@ -4,7 +4,7 @@ Tags: geolocation, city, geotargeting, nearest location, maxmind
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.2.3
+Stable tag: 0.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -118,6 +118,9 @@ On the Help tab under Settings → HONeill Visitor Country Detection, which cove
 
 == Changelog ==
 
+= 0.2.4 =
+* Fixed: if the site's database refused to create the table for the Diagnostics tab, the plugin took it for made and never tried again. It now tries again after an hour, and the Diagnostics tab says so meanwhile.
+
 = 0.2.3 =
 * Fixed: with HONeill Visitor Country Detection switched off, pages showed the Show for location shortcode as plain text, and its blocks showed everybody everything. Visitors now see what somebody whose place isn't known sees.
 * Fixed: with Visitor Country Detection switched off, administrators couldn't find their locations. Locations is then in the menu.
@@ -149,6 +152,9 @@ On the Help tab under Settings → HONeill Visitor Country Detection, which cove
 * Initial release: city, region, postcode, approximate area and time zone from MaxMind GeoLite2 City or Cloudflare's headers; Show for location block and shortcode; Nearest location block with a Locations list; filters, REST endpoint and WP-CLI; optional consent-aware analytics events; log and Site Health check; its own section on the Help tab.
 
 == Upgrade Notice ==
+
+= 0.2.4 =
+For sites whose database refused the plugin its Diagnostics table. Nothing changes for others.
 
 = 0.2.3 =
 Pages stay right for visitors when Visitor Country Detection is switched off for a while. Nothing needs doing.

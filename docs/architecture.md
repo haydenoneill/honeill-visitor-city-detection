@@ -1,6 +1,6 @@
 # HONeill Visitor City Detection: architecture
 
-- **Stage:** Released (0.2.3) · **Last updated:** 2026-12-28
+- **Stage:** Released (0.2.4) · **Last updated:** 2026-12-31
 - **Covers:** the add-on, and the changes it needed in Visitor Country Detection (VCD) 1.6.0–1.6.1. Since VCD 1.10.0 gave its code the `honeill_vcd_` prefix (workspace ADR 0013), the add-on uses those names and requires VCD 1.10.0+; the names below are the current ones
 - **Requirements:** [requirements.md](requirements.md) · **Standard:** workspace `docs/wordpress-plugin-standard.md`
 
@@ -65,6 +65,7 @@ The main file is the header, the boot and the edition switch. REST, Site Health,
 | Object cache | group `honeill_city` | Each visitor's result for 10 minutes, under Visitor Country Detection's salted key |
 | Transients | `honeill_city_lookup_{user}`, `honeill_city_notice_{user}` | The test lookup's result and one-shot notices on the City tab |
 | Transient | `honeill_city_lookup_failed` | Set for an hour when a lookup fails, so a damaged database adds one log entry an hour, not one per visitor |
+| Transient | `honeill_city_log_refused` | Set for an hour when the database refuses the log's table, so it isn't asked for on every request |
 | Cron | `honeill_city_telemetry_send`, `_telemetry_forget` | Only when usage statistics are on |
 
 - **Stored:** nothing about visitors. Locations are the site's own data. Logs never contain IP addresses or coordinates: Debug records only whether a city was found, and MaxMind's error messages are kept without the address.
