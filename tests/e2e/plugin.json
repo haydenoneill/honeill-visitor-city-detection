@@ -5,10 +5,18 @@
   "port": 8885,
   "companions": ["honeill-visitor-country-detection"],
   "screens": [
-    { "name": "City", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=city", "allow": ["administrator"] },
-    { "name": "Diagnostics", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=logs", "allow": ["administrator"] },
+    { "name": "City", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=city", "allow": ["administrator"], "states": [
+      { "name": "after an address that isn't valid", "setup": "set_transient( 'honeill_city_notice_' . get_user_by( 'login', 'admin' )->ID, array( 'type' => 'error', 'msg' => 'That isn\\'t a valid IPv4 or IPv6 address.' ), MINUTE_IN_SECONDS );", "undo": "delete_transient( 'honeill_city_notice_' . get_user_by( 'login', 'admin' )->ID );" },
+      { "name": "with an address looked up", "setup": "set_transient( 'honeill_city_lookup_' . get_user_by( 'login', 'admin' )->ID, array( 'ip' => '192.0.2.1' ) + honeill_city_lookup( '192.0.2.1' ), MINUTE_IN_SECONDS );", "undo": "delete_transient( 'honeill_city_lookup_' . get_user_by( 'login', 'admin' )->ID );" }
+    ] },
+    { "name": "Diagnostics", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=logs", "allow": ["administrator"], "states": [
+      { "name": "recording everything", "setup": "Honeill_City_Logger::set_level( Honeill_City_Logger::DEBUG );", "undo": "Honeill_City_Logger::set_level( Honeill_City_Logger::WARNING );" },
+      { "name": "nothing recorded yet", "setup": "Honeill_City_Logger::clear();", "undo": "Honeill_City_Logger::error( 'e2e', 'An example of a problem.', array( 'tries' => 2 ) );" }
+    ] },
     { "name": "Help", "path": "/wp-admin/options-general.php?page=honeill-visitor-country-detection&tab=help", "allow": ["administrator"] },
-    { "name": "Locations", "path": "/wp-admin/edit.php?post_type=honeill_city_loc", "allow": ["editor", "administrator"] },
+    { "name": "Locations", "path": "/wp-admin/edit.php?post_type=honeill_city_loc", "allow": ["editor", "administrator"], "states": [
+      { "name": "the bin, with a location in it", "path": "/wp-admin/edit.php?post_status=trash&post_type=honeill_city_loc", "setup": "wp_trash_post( wp_insert_post( array( 'post_type' => 'honeill_city_loc', 'post_title' => 'e2e binned location', 'post_status' => 'publish' ) ) );", "undo": "foreach ( get_posts( array( 'post_type' => 'honeill_city_loc', 'title' => 'e2e binned location', 'post_status' => 'any', 'fields' => 'ids', 'numberposts' => -1 ) ) as $id ) { wp_delete_post( $id, true ); }" }
+    ] },
     { "name": "New location", "path": "/wp-admin/post-new.php?post_type=honeill_city_loc", "within": "#honeill_city_loc_details", "allow": ["editor", "administrator"] }
   ],
   "adminPost": [
