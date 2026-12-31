@@ -2,7 +2,7 @@
 /**
  * Plugin Name: HONeill Visitor City Detection
  * Description: Adds city, region, postcode, approximate coordinates and time zone to HONeill Visitor Country Detection, with a Show for location block and a Nearest location block that both work with page caching.
- * Version: 0.2.3
+ * Version: 0.2.4
  * Author: Hayden O'Neill
  * License: GPLv2 or later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -25,7 +25,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-const HONEILL_CITY_VERSION = '0.2.3';
+const HONEILL_CITY_VERSION = '0.2.4';
 const HONEILL_CITY_FILE = __FILE__;
 
 require_once __DIR__ . '/includes/upgrade.php';
